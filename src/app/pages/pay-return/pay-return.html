@@ -1,0 +1,30 @@
+<section class="panel center">
+  @switch (status()) {
+    @case ('checking') {
+      <p class="eyebrow">ClicknPay</p>
+      <h1>Confirming your payment</h1>
+      <p>Please wait while we verify the order and start your parking hours.</p>
+    }
+    @case ('paid') {
+      <p class="eyebrow ok">Payment received</p>
+      <h1>Your parking time is running.</h1>
+      <p>Save the receipt and keep it handy for marshals.</p>
+      @if (session(); as s) {
+        <div class="actions">
+          <a class="pay-btn" [routerLink]="['/receipt', s.id]">View receipt</a>
+          <a class="ghost" routerLink="/monitor">Monitor hours</a>
+        </div>
+      }
+    }
+    @case ('pending') {
+      <h1>We’re still waiting on the gateway</h1>
+      <p>If you paid, check hours with your vehicle registration in a moment.</p>
+      <a class="pay-btn" routerLink="/monitor">Check my hours</a>
+    }
+    @case ('failed') {
+      <h1>Payment not completed</h1>
+      <p class="err">{{ error() || 'No successful payment was recorded.' }}</p>
+      <a class="pay-btn" routerLink="/">Try again</a>
+    }
+  }
+</section>

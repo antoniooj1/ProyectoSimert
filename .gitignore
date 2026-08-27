@@ -2,6 +2,7 @@
 
 # Compiled output
 /dist
+/server/data.json
 /tmp
 /out-tsc
 /bazel-out

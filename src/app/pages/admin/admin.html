@@ -1,0 +1,104 @@
+<section class="panel wide">
+  @if (!unlocked()) {
+    <div class="gate">
+      <p class="eyebrow">Enforcement</p>
+      <h1>Operations dashboard</h1>
+      <p>View paid vehicles, time left, and amounts. Demo PIN: <code>citypark</code></p>
+      <form (ngSubmit)="unlock()">
+        <label>
+          <span>PIN</span>
+          <input name="pin" type="password" [(ngModel)]="pin" />
+        </label>
+        <button class="pay-btn" type="submit">Enter dashboard</button>
+      </form>
+      @if (pinError()) {
+        <p class="err">{{ pinError() }}</p>
+      }
+    </div>
+  } @else {
+    <header class="dash-head">
+      <div>
+        <p class="eyebrow">Live bay activity</p>
+        <h1>Parking dashboard</h1>
+      </div>
+    </header>
+
+    <div class="stats">
+      <article><span>Paid vehicles</span><strong>{{ stats().vehicles }}</strong></article>
+      <article><span>Active now</span><strong>{{ stats().active }}</strong></article>
+      <article><span>Expiring &lt; 15 min</span><strong>{{ stats().expiring }}</strong></article>
+      <article><span>USD collected</span><strong>{{ stats().usd | number: '1.2-2' }}</strong></article>
+      <article><span>ZiG collected</span><strong>{{ stats().zwg | number: '1.2-2' }}</strong></article>
+    </div>
+
+    <form class="filters" (ngSubmit)="load()">
+      <label>
+        <span>Search plate / receipt</span>
+        <input name="q" [(ngModel)]="q" placeholder="AEF 1234" />
+      </label>
+      <label>
+        <span>Time left</span>
+        <select name="timeLeft" [(ngModel)]="timeLeft">
+          <option value="">All paid</option>
+          <option value="active">Active</option>
+          <option value="expiring">Expiring soon</option>
+          <option value="expired">Expired</option>
+          <option value="failed">Failed</option>
+        </select>
+      </label>
+      <label>
+        <span>Currency</span>
+        <select name="currency" [(ngModel)]="currency">
+          <option value="">USD &amp; ZiG</option>
+          <option value="USD">USD</option>
+          <option value="ZWG">ZiG (ZWG)</option>
+        </select>
+      </label>
+      <label>
+        <span>Min amount</span>
+        <input name="minAmount" type="number" min="0" step="0.01" [(ngModel)]="minAmount" />
+      </label>
+      <label>
+        <span>Max amount</span>
+        <input name="maxAmount" type="number" min="0" step="0.01" [(ngModel)]="maxAmount" />
+      </label>
+      <button class="pay-btn" type="submit">Apply filters</button>
+    </form>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Vehicle</th>
+            <th>Time left</th>
+            <th>Hours</th>
+            <th>Amount</th>
+            <th>Paid</th>
+            <th>Status</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (s of sessions(); track s.id) {
+            <tr>
+              <td>
+                <strong>{{ s.vehicleReg }}</strong>
+                <small>{{ s.receiptNumber }}</small>
+              </td>
+              <td class="mono">{{ remaining(s) }}</td>
+              <td>{{ s.hours }}h</td>
+              <td>{{ money(s) }}</td>
+              <td>{{ s.paidAt ? (s.paidAt | date: 'short') : '—' }}</td>
+              <td><span class="pill" [attr.data-status]="s.status">{{ s.status }}</span></td>
+              <td><a [routerLink]="['/receipt', s.id]">Receipt</a></td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="7">No vehicles match these filters.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>

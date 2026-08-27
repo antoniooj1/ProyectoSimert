@@ -1,0 +1,21 @@
+:host { display: block; }
+
+.hero {
+  display: grid;
+  gap: 2.5rem;
+}
+
+.hero-logo {
+  display: block;
+  width: min(100%, 280px);
+  margin-top: 1.6rem;
+  border-radius: 28px;
+  background: #000;
+}
+
+@media (min-width: 900px) {
+  .hero {
+    grid-template-columns: 1.1fr 0.9fr;
+    align-items: start;
+  }
+}

@@ -1,0 +1,35 @@
+<section class="panel">
+  @if (error()) {
+    <p class="err">{{ error() }}</p>
+    <a routerLink="/">Buy parking hours</a>
+  }
+
+  @if (session(); as s) {
+    <article class="receipt" id="receipt">
+      <img class="receipt-logo" src="/logo.png" alt="City Parking" />
+      <p class="eyebrow">City of Harare · City Parking</p>
+      <h1>Prepaid parking receipt</h1>
+      <p class="amount">{{ receipts.formatMoney(s) }}</p>
+      <dl>
+        <div><dt>Receipt no.</dt><dd>{{ s.receiptNumber }}</dd></div>
+        <div><dt>Vehicle</dt><dd>{{ s.vehicleReg }}</dd></div>
+        <div><dt>Duration</dt><dd>{{ s.hours }} hour{{ s.hours === 1 ? '' : 's' }}</dd></div>
+        <div><dt>Paid</dt><dd>{{ s.paidAt ? (s.paidAt | date: 'medium') : 'Awaiting payment' }}</dd></div>
+        <div><dt>Valid until</dt><dd>{{ s.expiresAt ? (s.expiresAt | date: 'medium') : '—' }}</dd></div>
+        <div><dt>Status</dt><dd class="cap">{{ s.status }}</dd></div>
+        <div><dt>Payment ref</dt><dd>{{ s.correlator || s.clientReference }}</dd></div>
+        <div><dt>Gateway</dt><dd>ClicknPay</dd></div>
+      </dl>
+      <p class="fine">Display this virtual ticket on your dashboard. Marshals may request the receipt number.</p>
+    </article>
+
+    <div class="actions">
+      <button type="button" class="pay-btn" (click)="download()">Download receipt</button>
+      <button type="button" class="ghost" (click)="share()">Share</button>
+      <a routerLink="/monitor">Monitor hours</a>
+    </div>
+    @if (notice()) {
+      <p class="ok">{{ notice() }}</p>
+    }
+  }
+</section>
