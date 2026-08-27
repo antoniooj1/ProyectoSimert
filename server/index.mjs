@@ -73,7 +73,7 @@ app.post('/api/orders', async (req, res) => {
       channel: 'AUTOMATED',
       clientReference,
       currency,
-      customerCharged: true,
+      customerCharged: false,
       customerPhoneNumber: '263771000000',
       description: `Harare City Parking · ${vehicleReg} · ${hours} hour${hours === 1 ? '' : 's'}`,
       multiplePayments: false,
