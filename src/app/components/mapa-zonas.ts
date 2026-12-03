@@ -55,7 +55,9 @@ export class MapaZonas implements AfterViewInit, OnDestroy {
     this.mapa = L.map(this.contenedor().nativeElement, {
       scrollWheelZoom: false,
       zoomControl: false,
-      attributionControl: true
+      attributionControl: true,
+      zoomSnap: 0.25,
+      zoomDelta: 0.5
     }).setView([-3.998, -79.2026], 16);
     this.mapa.attributionControl.setPrefix(false);
     L.control.zoom({ position: 'bottomright' }).addTo(this.mapa);
@@ -149,8 +151,8 @@ export class MapaZonas implements AfterViewInit, OnDestroy {
     if (zonaSel && this.zonaEnfocada !== sel) {
       this.zonaEnfocada = sel;
       mapa.flyToBounds(L.latLngBounds(zonaSel.poligono), {
-        paddingTopLeft: [24, 70],
-        paddingBottomRight: [48, 48],
+        paddingTopLeft: [12, 58],
+        paddingBottomRight: [44, 40],
         maxZoom: 17,
         duration: 0.6
       });
