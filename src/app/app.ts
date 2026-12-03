@@ -8,5 +8,5 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
   styleUrl: './app.scss'
 })
 export class App {
-  year = new Date().getFullYear();
+  readonly anio = new Date().getFullYear();
 }

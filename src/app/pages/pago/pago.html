@@ -1,0 +1,40 @@
+<section class="angosto">
+  @if (orden(); as o) {
+    <div class="tarjeta">
+      <p class="aviso-demo">Pasarela simulada · no se cobra dinero real</p>
+      <h1>Confirmar pago</h1>
+      <dl class="detalle">
+        <div><dt>Placa</dt><dd class="placa">{{ o.placa }}</dd></div>
+        <div><dt>Concepto</dt><dd>{{ o.concepto }}</dd></div>
+      </dl>
+      <p class="monto">{{ dinero(o.monto) }}</p>
+
+      <fieldset class="campo">
+        <legend>Método de pago</legend>
+        <div class="lista-opciones">
+          @for (m of metodos; track m[0]) {
+            <label class="opcion" [class.on]="metodo() === m[0]">
+              <input type="radio" name="metodo" [value]="m[0]" [checked]="metodo() === m[0]" (change)="metodo.set(m[0])" />
+              <span>{{ m[1] }}</span>
+            </label>
+          }
+        </div>
+      </fieldset>
+
+      @if (error()) {
+        <p class="err" role="alert">{{ error() }}</p>
+      }
+      <button class="btn-principal" type="button" (click)="confirmar()" [disabled]="procesando()">
+        {{ procesando() ? 'Procesando…' : 'Pagar ' + dinero(o.monto) }}
+      </button>
+      <button class="btn-secundario" type="button" (click)="cancelar()" [disabled]="procesando()">Cancelar</button>
+    </div>
+  } @else if (error()) {
+    <div class="tarjeta">
+      <p class="err">{{ error() }}</p>
+      <a class="btn-principal" routerLink="/">Volver al inicio</a>
+    </div>
+  } @else {
+    <p class="sub">Cargando la orden…</p>
+  }
+</section>

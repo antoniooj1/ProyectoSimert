@@ -1,0 +1,71 @@
+<section class="angosto">
+  @if (recibo(); as r) {
+    <article class="tarjeta comprobante">
+      <header class="comp-cabecera">
+        <img src="/logo.svg" alt="" width="44" height="44" />
+        <div>
+          <strong>Municipio de Loja · SIMERT</strong>
+          <small>{{ r.tipo === 'sesion' ? 'Comprobante de estacionamiento' : 'Boleta de infracción' }}</small>
+        </div>
+      </header>
+
+      @if (r.tipo === 'sesion') {
+        @let s = r.datos;
+        <p class="placa grande">{{ s.placa }}</p>
+        <p class="monto">{{ dinero(s.monto) }}</p>
+        <dl class="detalle">
+          <div><dt>Comprobante</dt><dd>{{ s.recibo }}</dd></div>
+          <div><dt>Zona / calle</dt><dd>Zona {{ s.zona }} · {{ s.calle }}</dd></div>
+          <div><dt>{{ s.extension_de ? 'Ampliación' : 'Tiempo' }}</dt><dd>{{ duracion(s.minutos) }}</dd></div>
+          <div><dt>Estado</dt><dd>{{ s.estado }}</dd></div>
+          <div><dt>Pagado</dt><dd>{{ s.pagado ? (s.pagado | date: 'dd/MM/yyyy HH:mm') : '—' }}</dd></div>
+          <div><dt>Válido hasta</dt><dd>{{ s.vence ? (s.vence | date: 'HH:mm') : '—' }}</dd></div>
+          <div><dt>Método</dt><dd>{{ s.metodo ? metodos[s.metodo] : '—' }}</dd></div>
+        </dl>
+      } @else {
+        @let m = r.datos;
+        <p class="placa grande">{{ m.placa }}</p>
+        <p class="monto">{{ dinero(m.multa) }}</p>
+        <dl class="detalle">
+          <div><dt>Boleta</dt><dd>{{ m.numero }}</dd></div>
+          <div><dt>Motivo</dt><dd>{{ m.motivo }}</dd></div>
+          @if (m.medida) {
+            <div><dt>Medida</dt><dd>{{ m.medida }}</dd></div>
+          }
+          <div><dt>Lugar</dt><dd>Zona {{ m.zona }} · {{ m.calle }}</dd></div>
+          <div><dt>Fecha</dt><dd>{{ m.creado | date: 'dd/MM/yyyy HH:mm' }}</dd></div>
+          <div><dt>Agente</dt><dd>{{ m.agente }}</dd></div>
+          <div><dt>Estado</dt><dd class="cap">{{ m.estado }}</dd></div>
+        </dl>
+        @if (m.estado === 'pendiente') {
+          <a class="btn-principal" [routerLink]="['/pago', m.id]">Pagar multa</a>
+        }
+      }
+
+      @if (qr()) {
+        <figure class="qr">
+          <img [src]="qr()" alt="Código QR del comprobante" width="180" height="180" />
+          <figcaption>El agente puede escanearlo para verificar.</figcaption>
+        </figure>
+      }
+    </article>
+
+    <div class="acciones no-imprimir">
+      <button type="button" class="btn-secundario" (click)="compartir()">Compartir</button>
+      <button type="button" class="btn-secundario" (click)="imprimir()">Imprimir / PDF</button>
+      @if (r.tipo === 'sesion') {
+        <a class="btn-secundario" routerLink="/mi-tiempo">Ver mi tiempo</a>
+      }
+    </div>
+    @if (aviso()) {
+      <p class="ok">{{ aviso() }}</p>
+    }
+  } @else if (error()) {
+    <div class="tarjeta">
+      <p class="err">{{ error() }}</p>
+      <a routerLink="/">Volver al inicio</a>
+    </div>
+  } @else {
+    <p class="sub">Cargando comprobante…</p>
+  }
+</section>

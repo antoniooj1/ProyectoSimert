@@ -1,0 +1,113 @@
+<section class="angosto">
+  @if (!api.pinAgente()) {
+    <form class="tarjeta acceso" (ngSubmit)="entrar()">
+      <h1>Agente de control</h1>
+      <p class="sub">Verifica placas y registra infracciones desde el celular. PIN de la demo: <code>agente2026</code></p>
+      <label class="campo">
+        <span>PIN</span>
+        <input name="pin" type="password" [(ngModel)]="pin" autocomplete="current-password" />
+      </label>
+      @if (errorPin()) {
+        <p class="err" role="alert">{{ errorPin() }}</p>
+      }
+      <button class="btn-principal" type="submit">Entrar</button>
+    </form>
+  } @else {
+    <div class="cabecera-rol">
+      <h1>Control en calle</h1>
+      <button type="button" class="btn-mini" (click)="salir()">Salir</button>
+    </div>
+
+    <div class="fila-campos">
+      <label class="campo">
+        <span>Agente</span>
+        <input name="nombre" [(ngModel)]="nombre" placeholder="Agente 07" />
+      </label>
+      <label class="campo">
+        <span>Zona</span>
+        <select name="zona" [(ngModel)]="zona">
+          @for (z of config()?.zonas ?? []; track z.id) {
+            <option [value]="z.id">Zona {{ z.id }}</option>
+          }
+        </select>
+      </label>
+    </div>
+
+    <form class="buscador" (ngSubmit)="verificar()">
+      <label class="campo">
+        <span>Placa a verificar</span>
+        <input name="placa" [(ngModel)]="placa" class="placa-input" placeholder="LBC-1234" autocomplete="off" />
+      </label>
+      <button class="btn-principal" type="submit" [disabled]="buscando()">Verificar</button>
+    </form>
+
+    @if (error()) {
+      <p class="err" role="alert">{{ error() }}</p>
+    }
+    @if (ok()) {
+      <p class="ok" role="status">{{ ok() }}</p>
+    }
+
+    @if (vehiculo(); as v) {
+      <article class="tarjeta veredicto" [attr.data-estado]="v.estado">
+        <p class="placa grande">{{ v.placa }}</p>
+        <p class="estado">{{ etiquetas[v.estado] }}</p>
+        @switch (v.estado) {
+          @case ('vigente') {
+            <p>Le quedan <strong>{{ reloj(v.restanteMs) }}</strong> · Zona {{ v.sesion?.zona }}, {{ v.sesion?.calle }}</p>
+          }
+          @case ('gracia') {
+            <p>Venció hace {{ v.minutosRetraso }} min. Aún está dentro de los {{ config()?.graciaMin }} min de gracia.</p>
+          }
+          @case ('infraccion') {
+            <p>Venció hace <strong>{{ v.minutosRetraso }} min</strong> (último pago en {{ v.sesion?.calle }}).</p>
+          }
+          @case ('sin_pago') {
+            <p>No hay pago registrado para esta placa.</p>
+          }
+        }
+
+        @if (puedeMultar()) {
+          <form class="multa" (ngSubmit)="multar()">
+            <label class="campo">
+              <span>Infracción</span>
+              <select name="codigo" [(ngModel)]="codigo">
+                @for (s of config()?.sanciones ?? []; track s.codigo) {
+                  <option [value]="s.codigo">{{ s.motivo }} · {{ dinero(s.multa) }}{{ s.medida ? ' · ' + s.medida : '' }}</option>
+                }
+              </select>
+            </label>
+            <label class="campo">
+              <span>Calle</span>
+              <input name="calle" [(ngModel)]="calle" placeholder="Bolívar y Rocafuerte" />
+            </label>
+            <label class="campo">
+              <span>Observación (opcional)</span>
+              <input name="obs" [(ngModel)]="observacion" maxlength="300" />
+            </label>
+            <button class="btn-peligro" type="submit" [disabled]="guardando() || !codigo">
+              {{ guardando() ? 'Registrando…' : 'Registrar infracción' }}
+            </button>
+          </form>
+        }
+      </article>
+    }
+
+    <div class="tarjeta">
+      <h2>Infracciones de hoy ({{ totalHoy() }})</h2>
+      @if (hoy().length) {
+        <ul class="lista">
+          @for (m of hoy(); track m.id) {
+            <li>
+              <span><strong class="placa">{{ m.placa }}</strong> · {{ m.motivo }} · {{ m.creado | date: 'HH:mm' }} · {{ m.agente }}</span>
+              <span class="num">{{ dinero(m.multa) }}</span>
+              <a [routerLink]="['/recibo', m.id]">Boleta</a>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="sub">Todavía no hay infracciones registradas hoy.</p>
+      }
+    </div>
+  }
+</section>

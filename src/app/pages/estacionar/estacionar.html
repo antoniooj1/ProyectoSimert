@@ -1,0 +1,104 @@
+<section class="hero">
+  <form class="tarjeta pago" (ngSubmit)="pagar()" novalidate>
+    <h1>Paga tu estacionamiento</h1>
+    <p class="sub">Sin tarjetas de papel: placa, calle y tiempo. El agente lo verifica por la placa.</p>
+
+    <label class="campo">
+      <span>Placa del vehículo</span>
+      <input name="placa" [(ngModel)]="placa" maxlength="9" autocomplete="off" autocapitalize="characters"
+        placeholder="LBC-1234" class="placa-input" required />
+    </label>
+
+    @if (config(); as c) {
+      <fieldset class="campo">
+        <legend>Zona</legend>
+        <div class="segmentos">
+          @for (z of c.zonas; track z.id) {
+            <button type="button" [class.on]="zona() === z.id" (click)="zona.set(z.id)">
+              <strong>Zona {{ z.id }}</strong>
+              <small [class.cerrada]="!z.estado.abierta">
+                {{ z.estado.abierta ? 'Cobro hasta las ' + z.estado.cierra : 'Fuera de horario' }}
+              </small>
+            </button>
+          }
+        </div>
+      </fieldset>
+
+      <label class="campo">
+        <span>Calle</span>
+        <input name="calle" [(ngModel)]="calle" list="calles" maxlength="80" placeholder="Ej. Bolívar entre Rocafuerte y 10 de Agosto" />
+        <datalist id="calles">
+          @for (nombre of zonaActual()?.calles ?? []; track nombre) {
+            <option [value]="nombre"></option>
+          }
+        </datalist>
+      </label>
+
+      <fieldset class="campo">
+        <legend>Tiempo (máximo {{ duracion(c.maxMin) }} continuas)</legend>
+        <div class="chips">
+          @for (m of opciones(); track m) {
+            <button type="button" class="chip" [class.on]="minutos() === m" (click)="minutos.set(m)">
+              {{ duracion(m) }}
+            </button>
+          }
+        </div>
+      </fieldset>
+
+      <div class="total">
+        <span>Total a pagar</span>
+        <strong>{{ dinero(total()) }}</strong>
+        <small>{{ dinero(c.tarifa30) }} cada {{ c.bloqueMin }} min</small>
+      </div>
+    } @else {
+      <p class="sub">Cargando zonas y tarifas…</p>
+    }
+
+    @if (error()) {
+      <p class="err" role="alert">{{ error() }}</p>
+    }
+
+    <button class="btn-principal" type="submit" [disabled]="enviando() || !config()">
+      {{ enviando() ? 'Abriendo el pago…' : 'Continuar al pago' }}
+    </button>
+    <p class="fino">¿Ya pagaste? <a routerLink="/mi-tiempo">Mira tu tiempo o amplíalo</a></p>
+  </form>
+
+  @if (config(); as c) {
+    <div class="lado">
+      <app-mapa-zonas [zonas]="c.zonas" [seleccionada]="zona()" (elegir)="zona.set($event)" />
+      @if (zonaActual(); as z) {
+        <div class="tarjeta info-zona">
+          <h2>{{ z.nombre }}</h2>
+          <p><strong>Horario:</strong> {{ z.horarioTexto }}</p>
+          <p><strong>Límites:</strong> {{ z.limites }}</p>
+        </div>
+      }
+    </div>
+  }
+</section>
+
+@if (config(); as c) {
+  <section class="reglas">
+    <div>
+      <h2>Cómo funciona</h2>
+      <ol class="pasos">
+        <li><strong>Estaciona</strong> dentro de una zona tarifada y anota la calle.</li>
+        <li><strong>Paga</strong> desde el celular con tarjeta o DeUna, sin buscar un kiosko.</li>
+        <li><strong>Recibe tu comprobante</strong> con QR y un aviso del tiempo restante. Puedes ampliar sin volver al carro.</li>
+      </ol>
+      <p class="fino">Tienes {{ c.graciaMin }} minutos de gracia después de que vence tu tiempo.</p>
+    </div>
+    <div>
+      <h2>Sanciones vigentes</h2>
+      <table class="tabla compacta">
+        <thead><tr><th>Motivo</th><th class="num">Multa</th><th>Medida</th></tr></thead>
+        <tbody>
+          @for (s of c.sanciones; track s.codigo) {
+            <tr><td>{{ s.motivo }}</td><td class="num">{{ dinero(s.multa) }}</td><td>{{ s.medida ?? '—' }}</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+}

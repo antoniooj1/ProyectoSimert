@@ -1,30 +1,61 @@
-# City Parking · Harare
+# SIMERT Loja · Estacionamiento digital
 
-Prepaid on-street parking for the City of Harare. Motorists enter a vehicle registration, choose hours, and pay in **USD** or **ZiG (ZWG)** through ClicknPay. After payment they get a downloadable / shareable receipt and a live countdown. Marshals use the dashboard to see paid vehicles, time left, and amounts.
+Prototipo para digitalizar el **Sistema Municipal de Estacionamiento Rotativo Tarifado (SIMERT)** de Loja: sin tarjetas de papel, con pago desde el celular y control por placa.
 
-## Local development
+## Módulos
 
-Terminal 1 — API:
+| Ruta | Para quién | Qué hace |
+|---|---|---|
+| `/` | Conductor | Ingresa placa, zona, calle y tiempo (30 min a 3 h); mapa de zonas; paga |
+| `/mi-tiempo` | Conductor | Cuenta regresiva, aviso de gracia, **ampliar tiempo sin volver al carro**, historial |
+| `/multas` | Conductor | Consulta y pago de multas por placa |
+| `/recibo/:id` | Todos | Comprobante con **QR** verificable, compartir e imprimir/PDF |
+| `/agente` | Agente de control | Verifica una placa (vigente / gracia / vencido / sin pago), sugiere la sanción y registra la boleta |
+| `/municipio` | Municipio (UMTT-L) | Recaudación del día, ingresos por hora, ocupación por zona, tablas filtrables, anular multas, exportar CSV |
+
+PIN de la demo: agente `agente2026`, Municipio `simert2026` (cámbialos con `SIMERT_PIN_AGENTE` y `SIMERT_PIN_ADMIN`).
+
+## Reglas implementadas
+
+Tomadas de [loja.gob.ec/contenido/simert](https://www.loja.gob.ec/contenido/simert):
+
+- **Zona A** (Centro y Terminal Terrestre): lun a vie 08:00–19:00, sáb 09:00–13:00.
+- **Zona B** (Complejo Ferial, temporal): todos los días 09:00–24:00.
+- Máximo **3 horas continuas** y **15 minutos de gracia**.
+- Sanciones: sin tarjeta/pago $10 · alteración $10 · retraso 16–30 min $3 · 31–60 min $5 + inmovilización · 61–120 min $10 + inmovilización · 121 min o más $40 + grúa.
+
+**Por confirmar con la UMTT-L:**
+- La tarifa por fracción no está publicada. Se usa **$0.50 cada 30 min** (90 min = $1.50 y 3 h = $3.00, igual que las tarjetas actuales); se cambia con `SIMERT_TARIFA_30MIN`.
+- Los polígonos de las zonas en el mapa son **aproximados**; reemplazarlos en `server/config.mjs` por el GeoJSON oficial.
+
+## Tecnología
+
+- **Front-end:** Angular 20 (componentes standalone y signals), Leaflet + OpenStreetMap para el mapa, `qrcode` para el comprobante.
+- **Back-end:** Express 5, validación con Zod, base de datos SQLite integrada en Node 22 (`node:sqlite`, sin dependencias nativas).
+- **Pagos:** pasarela **simulada** (`/pago/:ref`). Para producción se conecta una pasarela ecuatoriana (Payphone, Kushki o DeUna) en `confirmarPago` mediante webhook.
+
+## Ejecutar en local
+
+Requiere Node 22.13 o superior.
 
 ```bash
-npm start
+npm install
+npm start          # API en http://localhost:3000 (crea server/simert.db con datos de ejemplo)
+npm run dev        # en otra terminal: Angular en http://localhost:4200
+npm run test:server
 ```
 
-Terminal 2 — Angular UI (proxies `/api` to port 3000):
+## Producción
 
 ```bash
-npm run dev
+npm run build && npm start   # Express sirve el Angular compilado y el API en PORT
 ```
 
-Open http://localhost:4200/
+`render.yaml` y `Dockerfile` están listos. En el plan gratuito de Render el disco se borra en cada despliegue: para datos reales, montar un disco persistente y apuntar `SIMERT_DB` a él, o migrar a PostgreSQL.
 
-Admin dashboard PIN: `citypark`
+## Próximos pasos para producción
 
-## Production
-
-```bash
-npm run build
-npm start
-```
-
-The Express server serves the Angular build and the ClicknPay proxy on `PORT` (default 3000).
+1. Pasarela de pago real y facturación electrónica del SRI.
+2. Cuentas de usuario para agentes y funcionarios (en lugar del PIN).
+3. Notificación por WhatsApp/SMS 10 minutos antes de que venza el tiempo.
+4. Integración con la base de placas de la ANT y con el sistema de recaudación municipal.
