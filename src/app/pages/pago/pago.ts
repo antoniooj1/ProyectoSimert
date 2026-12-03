@@ -26,8 +26,8 @@ export class Pago implements OnInit {
   readonly metodo = signal<MetodoPago>('ahorita');
   readonly procesando = signal(false);
   readonly error = signal('');
-  readonly metodos = Object.entries(METODOS) as [MetodoPago, string][];
-  readonly iconos: Record<MetodoPago, string> = { ahorita: 'celular', deuna: 'qr', tarjeta: 'pagar', transferencia: 'dinero' };
+  readonly metodos = (Object.entries(METODOS) as [MetodoPago, string][]).filter(([k]) => k !== 'efectivo');
+  readonly iconos: Record<MetodoPago, string> = { ahorita: 'celular', deuna: 'qr', tarjeta: 'pagar', transferencia: 'dinero', efectivo: 'dinero' };
   readonly dinero = dinero;
 
   ngOnInit(): void {

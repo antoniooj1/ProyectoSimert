@@ -3,7 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
 import { z } from 'zod';
-import { METODOS_PAGO, PIN_ADMIN, PIN_AGENTE, SANCIONES, ZONAS } from './config.mjs';
+import { METODOS_PAGO, PIN_ADMIN, PIN_AGENTE, PIN_PUNTO, SANCIONES, ZONAS } from './config.mjs';
 import { normalizarPlaca } from './reglas.mjs';
 import { ErrorSimert, Simert } from './simert.mjs';
 
@@ -33,6 +33,13 @@ const codigos = SANCIONES.map((s) => s.codigo);
 const esquemas = {
   estacionar: z.object({ placa, zona, calle, minutos: z.coerce.number().int() }),
   pagar: z.object({ metodo: z.enum(METODOS_PAGO).default('ahorita') }),
+  venta: z.object({
+    placa,
+    zona,
+    calle,
+    minutos: z.coerce.number().int(),
+    vendedor: z.string().trim().min(2, 'Indica el nombre del punto o vendedor.').max(60)
+  }),
   infraccion: z.object({
     placa,
     zona,
@@ -62,6 +69,7 @@ const requierePin = (...pines) => (req, _res, next) => {
 };
 const agente = requierePin(PIN_AGENTE, PIN_ADMIN);
 const admin = requierePin(PIN_ADMIN);
+const punto = requierePin(PIN_PUNTO, PIN_ADMIN);
 
 // ---------- Público / conductor ----------
 app.get('/api/health', (_req, res) => res.json({ ok: true, servicio: 'simert-loja' }));
@@ -84,6 +92,17 @@ app.post('/api/pagos/:ref/confirmar', (req, res) => {
   res.json(simert.confirmarPago(req.params.ref, metodo));
 });
 app.post('/api/pagos/:ref/cancelar', (req, res) => res.json(simert.cancelarPago(req.params.ref)));
+
+// ---------- Punto SIMERT (efectivo) ----------
+app.post('/api/punto/login', punto, (_req, res) => res.json({ ok: true }));
+app.post('/api/punto/ventas', punto, (req, res) => {
+  res.status(201).json(simert.ventaPunto(validar(esquemas.venta, req.body)));
+});
+app.get('/api/punto/ventas', punto, (req, res) => {
+  const vendedor = str(req.query.vendedor);
+  if (vendedor.length < 2) throw new ErrorSimert('Indica el nombre del punto o vendedor.');
+  res.json(simert.ventasPunto(vendedor));
+});
 
 // ---------- Agente de control ----------
 app.post('/api/agente/login', agente, (_req, res) => res.json({ ok: true }));

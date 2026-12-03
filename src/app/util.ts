@@ -47,7 +47,8 @@ export const METODOS: Record<string, string> = {
   ahorita: 'Ahorita · Banco de Loja',
   deuna: 'DeUna',
   tarjeta: 'Tarjeta de débito o crédito',
-  transferencia: 'Transferencia bancaria'
+  transferencia: 'Transferencia bancaria',
+  efectivo: 'Efectivo · Punto SIMERT'
 };
 
 /** Igual que el servidor: tarifa por hora cobrada en fracciones de 15 min, redondeada al centavo hacia arriba. */

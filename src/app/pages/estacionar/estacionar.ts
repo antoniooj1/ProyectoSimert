@@ -2,7 +2,7 @@ import { DatePipe } from '@angular/common';
 import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Icono } from '../../components/icono';
 import { MapaZonas } from '../../components/mapa-zonas';
 import { Disponibilidad } from '../../models/simert';
@@ -19,6 +19,9 @@ export class Estacionar implements OnInit, OnDestroy {
   readonly api = inject(ApiService);
   readonly aviso = inject(AvisoService);
   private readonly router = inject(Router);
+  private readonly ruta = inject(ActivatedRoute);
+  /** Llegó escaneando el QR del letrero de la cuadra: zona y calle ya vienen puestas. */
+  readonly desdeQr = signal(false);
 
   readonly config = toSignal(this.api.config());
   readonly disponibilidad = signal<Disponibilidad | null>(null);
@@ -67,6 +70,17 @@ export class Estacionar implements OnInit, OnDestroy {
   readonly comoLlegar = comoLlegar;
 
   ngOnInit(): void {
+    const q = this.ruta.snapshot.queryParamMap;
+    const zona = (q.get('zona') || '').toUpperCase();
+    const calle = q.get('calle') || '';
+    if (zona === 'A' || zona === 'B') {
+      this.zona.set(zona);
+      if (calle) {
+        this.calle.set(calle);
+        this.desdeQr.set(true);
+      }
+      if (this.minutos() > (zona === 'A' ? 120 : 180)) this.minutos.set(60);
+    }
     this.cargarDisponibilidad();
     this.refresco = window.setInterval(() => this.cargarDisponibilidad(), 60000);
   }

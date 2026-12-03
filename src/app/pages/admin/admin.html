@@ -20,7 +20,10 @@
         <h1>Recaudación de hoy: {{ dinero(totalHoy()) }}</h1>
         <p class="sub">Se actualiza cada 30 segundos.</p>
       </div>
-      <button type="button" class="btn-mini" (click)="salir()">Salir</button>
+      <div class="acciones">
+        <a class="btn-mini" routerLink="/letreros">Letreros con QR</a>
+        <button type="button" class="btn-mini" (click)="salir()">Salir</button>
+      </div>
     </div>
     @if (error()) {
       <p class="err" role="alert">{{ error() }}</p>
@@ -48,6 +51,19 @@
             }
           </div>
           <p class="leyenda"><i class="l-tiempo"></i> Tiempo <i class="l-multas"></i> Multas</p>
+          @if (metodosHoy().length) {
+            <h2 class="sub-h">Cómo pagan hoy</h2>
+            <ul class="lista compacta-lista">
+              @for (m of metodosHoy(); track m.metodo) {
+                <li>
+                  <span>{{ metodos[m.metodo] || m.metodo }}
+                    <span class="medidor"><span [style.width.%]="m.porcentaje"></span></span>
+                  </span>
+                  <span class="num">{{ dinero(m.monto) }} · {{ m.porcentaje }}%</span>
+                </li>
+              }
+            </ul>
+          }
         </div>
         <div class="tarjeta">
           <h2>Zonas</h2>

@@ -35,6 +35,13 @@ export class Admin implements OnInit, OnDestroy {
       .sort((a, b) => b.ocupacion - a.ocupacion)
       .slice(0, 6)
   );
+  readonly metodosHoy = computed(() => {
+    const pm = this.resumen()?.porMetodo ?? {};
+    const total = Object.values(pm).reduce((a, b) => a + b, 0) || 1;
+    return Object.entries(pm)
+      .map(([metodo, monto]) => ({ metodo, monto, porcentaje: Math.round((monto / total) * 100) }))
+      .sort((a, b) => b.monto - a.monto);
+  });
   readonly totalHoy = computed(() => {
     const r = this.resumen();
     return r ? r.recaudadoTiempo + r.recaudadoMultas : 0;

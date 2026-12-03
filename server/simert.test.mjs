@@ -135,3 +135,17 @@ test('espacios libres por calle', () => {
   assert.equal(bolivar.libres, bolivar.espacios - 1);
   assert.equal(d.zonas[0].libres, d.zonas[0].espacios - 1);
 });
+
+test('punto SIMERT: venta en efectivo con comisión', () => {
+  const { s } = nuevo(MARTES_10H);
+  const r = s.ventaPunto({ placa: 'LPU-1000', zona: 'A', calle: 'Sucre', minutos: 60, vendedor: 'Tienda Don Lucho' });
+  assert.equal(r.datos.metodo, 'efectivo');
+  assert.equal(r.datos.vendedor, 'Tienda Don Lucho');
+  assert.equal(s.vehiculo('LPU-1000').estado, 'vigente');
+  s.ventaPunto({ placa: 'LPU-2000', zona: 'B', calle: 'Velasco Ibarra', minutos: 120, vendedor: 'Tienda Don Lucho' });
+  const v = s.ventasPunto('Tienda Don Lucho');
+  assert.equal(v.ventas.length, 2);
+  assert.equal(v.total, 1);
+  assert.equal(v.comision, Math.round(1 * v.porcentaje * 100) / 100);
+  assert.equal(s.resumen().porMetodo.efectivo, 1);
+});

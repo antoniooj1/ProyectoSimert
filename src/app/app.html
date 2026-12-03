@@ -10,6 +10,7 @@
       }
     </nav>
     <nav class="nav-roles" aria-label="Funcionarios">
+      <a routerLink="/punto" routerLinkActive="activo"><app-icono nombre="dinero" [tam]="18" /> Punto</a>
       <a routerLink="/agente" routerLinkActive="activo"><app-icono nombre="escudo" [tam]="18" /> Agente</a>
       <a routerLink="/municipio" routerLinkActive="activo"><app-icono nombre="edificio" [tam]="18" /> Municipio</a>
     </nav>
@@ -40,6 +41,8 @@
       </div>
       <div>
         <a routerLink="/proyecto">Conoce el proyecto</a>
+        <a routerLink="/punto">Puntos SIMERT (efectivo)</a>
+        <a routerLink="/letreros">Letreros con QR</a>
         <a routerLink="/agente">Acceso agentes</a>
         <a routerLink="/municipio">Panel municipal</a>
       </div>

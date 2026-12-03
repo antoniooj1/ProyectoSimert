@@ -1,0 +1,110 @@
+<section class="angosto">
+  @if (!api.pinPunto()) {
+    <form class="tarjeta acceso" (ngSubmit)="entrar()">
+      <span class="pr-icono"><app-icono nombre="dinero" [tam]="26" /></span>
+      <h1>Punto SIMERT</h1>
+      <p class="sub">Para tiendas y vendedores autorizados: cobra en efectivo y registra el pago con la placa. Ganas una comisión por cada venta. PIN de la demo: <code>punto2026</code></p>
+      <label class="campo">
+        <span>Nombre del punto o vendedor</span>
+        <input name="vendedor" [ngModel]="vendedor()" (ngModelChange)="vendedor.set($event)" placeholder="Tienda Don Lucho · Bolívar y Rocafuerte" />
+      </label>
+      <label class="campo">
+        <span>PIN</span>
+        <input name="pin" type="password" [(ngModel)]="pin" autocomplete="current-password" />
+      </label>
+      @if (errorPin()) {
+        <p class="err" role="alert">{{ errorPin() }}</p>
+      }
+      <button class="btn-principal" type="submit">Entrar</button>
+    </form>
+  } @else {
+    <div class="cabecera-rol">
+      <div>
+        <h1>Punto SIMERT</h1>
+        <p class="sub">{{ vendedor() }}</p>
+      </div>
+      <button type="button" class="btn-mini" (click)="salir()">Salir</button>
+    </div>
+
+    @if (resumen(); as r) {
+      <div class="kpis kpis-punto">
+        <article><span>Cobrado hoy</span><strong>{{ dinero(r.total) }}</strong><small>{{ r.ventas.length }} ventas</small></article>
+        <article><span>Tu comisión ({{ r.porcentaje * 100 }}%)</span><strong>{{ dinero(r.comision) }}</strong><small>se liquida cada semana</small></article>
+      </div>
+    }
+
+    @if (ultima(); as u) {
+      <article class="tarjeta exito-punto" role="status">
+        <span class="exito-icono"><app-icono nombre="check" [tam]="30" /></span>
+        <h2>Cobro registrado</h2>
+        <p class="placa grande">{{ u.placa }}</p>
+        <p>{{ duracion(u.minutos) }} · Zona {{ u.zona }} · {{ u.calle }}</p>
+        <p>Válido hasta las <strong>{{ u.vence | date: 'HH:mm' }}</strong> · cobra <strong>{{ dinero(u.monto) }}</strong></p>
+        <p class="fino">El agente lo verá pagado con solo la placa. No hace falta tarjeta en el parabrisas.</p>
+        <div class="acciones">
+          <a class="btn-secundario" [routerLink]="['/recibo', u.id]"><app-icono nombre="qr" [tam]="18" /> Comprobante</a>
+          <button type="button" class="btn-principal" (click)="nueva()">Nueva venta</button>
+        </div>
+      </article>
+    } @else {
+      <form class="tarjeta" (ngSubmit)="cobrar()">
+        <label class="campo">
+          <span>Placa</span>
+          <input name="placa" [ngModel]="placa()" (ngModelChange)="placa.set($event)" class="placa-input" placeholder="LBC-1234" autocomplete="off" />
+        </label>
+        @if (config(); as c) {
+          <div class="segmentos campo">
+            @for (z of c.zonas; track z.id) {
+              <button type="button" [class.on]="zona() === z.id" (click)="elegirZona(z.id)">
+                <strong>Zona {{ z.id }}</strong>
+                <small>{{ dinero(z.tarifaHora) }}/h · máx. {{ duracion(z.maxMin) }}</small>
+              </button>
+            }
+          </div>
+          <label class="campo">
+            <span>Calle</span>
+            <select name="calle" [ngModel]="calle()" (ngModelChange)="calle.set($event)">
+              <option value="" disabled>Elige la calle</option>
+              @for (n of zonaActual()?.calles ?? []; track n) {
+                <option [value]="n">{{ n }}</option>
+              }
+            </select>
+          </label>
+          <div class="tiempos campo">
+            @for (m of opciones(); track m) {
+              <button type="button" class="tiempo" [class.on]="minutos() === m" (click)="minutos.set(m)">
+                <strong>{{ duracion(m) }}</strong>
+                <small>{{ dinero(precio(m)) }}</small>
+              </button>
+            }
+          </div>
+        }
+        @if (error()) {
+          <p class="err" role="alert"><app-icono nombre="alerta" [tam]="18" /> {{ error() }}</p>
+        }
+        <button class="btn-principal grande" type="submit" [disabled]="cobrando() || !listo()">
+          <app-icono nombre="dinero" [tam]="20" /> {{ cobrando() ? 'Registrando…' : 'Cobrar ' + dinero(total()) + ' en efectivo' }}
+        </button>
+      </form>
+    }
+
+    @if (resumen(); as r) {
+      <div class="tarjeta">
+        <h2>Ventas de hoy</h2>
+        @if (r.ventas.length) {
+          <ul class="lista">
+            @for (v of r.ventas; track v.id) {
+              <li>
+                <span><strong class="placa">{{ v.placa }}</strong> · {{ duracion(v.minutos) }} · Zona {{ v.zona }} · {{ v.pagado | date: 'HH:mm' }}</span>
+                <span class="num">{{ dinero(v.monto) }}</span>
+                <a [routerLink]="['/recibo', v.id]">Ver</a>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="sub">Todavía no hay ventas hoy.</p>
+        }
+      </div>
+    }
+  }
+</section>

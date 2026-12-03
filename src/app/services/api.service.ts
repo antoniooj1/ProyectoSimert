@@ -3,11 +3,12 @@ import { Injectable, inject, signal } from '@angular/core';
 import { Observable, shareReplay } from 'rxjs';
 import { environment } from '../../environments/environment';
 import {
-  Config, Disponibilidad, Infraccion, MetodoPago, Orden, Recibo, RespuestaEstacionar, Resumen, Sesion, Vehiculo
+  Config, Disponibilidad, Infraccion, VentasPunto, MetodoPago, Orden, Recibo, RespuestaEstacionar, Resumen, Sesion, Vehiculo
 } from '../models/simert';
 
 const PIN_AGENTE = 'simert.pin.agente';
 const PIN_ADMIN = 'simert.pin.admin';
+const PIN_PUNTO = 'simert.pin.punto';
 const ULTIMA_PLACA = 'simert.placa';
 const MIS_VEHICULOS = 'simert.vehiculos';
 
@@ -19,6 +20,7 @@ export class ApiService {
 
   readonly pinAgente = signal(leer(PIN_AGENTE, sessionStorage));
   readonly pinAdmin = signal(leer(PIN_ADMIN, sessionStorage));
+  readonly pinPunto = signal(leer(PIN_PUNTO, sessionStorage));
   /** Placas que el conductor guardó en este celular. */
   readonly misVehiculos = signal<string[]>(leerLista(MIS_VEHICULOS));
 
@@ -72,6 +74,27 @@ export class ApiService {
     const lista = this.misVehiculos().filter((p) => p !== placa);
     this.misVehiculos.set(lista);
     guardar(MIS_VEHICULOS, JSON.stringify(lista), localStorage);
+  }
+
+  // ---------- Punto SIMERT ----------
+  entrarPunto(pin: string) {
+    return this.http.post(`${this.api}/punto/login`, {}, { headers: cabecera(pin) });
+  }
+
+  recordarPunto(pin: string) {
+    guardar(PIN_PUNTO, pin, sessionStorage);
+    this.pinPunto.set(pin);
+  }
+
+  venderPunto(datos: { placa: string; zona: string; calle: string; minutos: number; vendedor: string }) {
+    return this.http.post<Recibo>(`${this.api}/punto/ventas`, datos, { headers: cabecera(this.pinPunto()) });
+  }
+
+  ventasPunto(vendedor: string) {
+    return this.http.get<VentasPunto>(`${this.api}/punto/ventas`, {
+      headers: cabecera(this.pinPunto()),
+      params: new HttpParams({ fromObject: { vendedor } })
+    });
   }
 
   // ---------- Agente ----------

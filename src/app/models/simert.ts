@@ -1,5 +1,5 @@
 export type EstadoVehiculo = 'vigente' | 'gracia' | 'infraccion' | 'sin_pago';
-export type MetodoPago = 'ahorita' | 'deuna' | 'tarjeta' | 'transferencia';
+export type MetodoPago = 'ahorita' | 'deuna' | 'tarjeta' | 'transferencia' | 'efectivo';
 
 export interface Tramo {
   dias: number[];
@@ -44,6 +44,7 @@ export interface Config {
   rotacionMin: number;
   sbu: number;
   metodosPago: MetodoPago[];
+  comisionPunto: number;
   modoPago: string;
   demo: boolean;
   sanciones: Sancion[];
@@ -65,6 +66,7 @@ export interface Sesion {
   vence: string | null;
   creado: string;
   pagado: string | null;
+  vendedor?: string | null;
   situacion?: 'vigente' | 'gracia' | 'vencido' | 'fallido';
 }
 
@@ -121,6 +123,7 @@ export interface Orden {
 export type Recibo = { tipo: 'sesion'; datos: Sesion } | { tipo: 'multa'; datos: Infraccion };
 
 export interface Resumen {
+  porMetodo: Record<string, number>;
   recaudadoTiempo: number;
   recaudadoMultas: number;
   transacciones: number;
@@ -154,4 +157,12 @@ export interface Disponibilidad {
   actualizado: string;
   simulado: boolean;
   zonas: ZonaDisponible[];
+}
+
+export interface VentasPunto {
+  vendedor: string;
+  ventas: Sesion[];
+  total: number;
+  comision: number;
+  porcentaje: number;
 }

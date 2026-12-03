@@ -15,6 +15,9 @@ Prototipo para digitalizar el **Sistema Municipal de Estacionamiento Rotativo Ta
 | `/municipio` | Municipio (UMTT-L) | Recaudación del día, ingresos por hora, ocupación por zona, calles más llenas, tablas, anular multas, CSV |
 | `/proyecto` | Presentación | Problema, solución por actor, flujo, implementación por fases y requisitos |
 
+| `/punto` | Tiendas y vendedores | **Punto SIMERT**: cobran en efectivo, registran el pago con la placa y ven su comisión (PIN `punto2026`) |
+| `/letreros` | Municipio | Letreros imprimibles con **QR por cuadra**: el conductor escanea y paga sin descargar nada |
+
 La app se puede **instalar en el celular** (Agregar a pantalla de inicio): tiene manifest e íconos.
 
 PIN de la demo: agente `agente2026`, Municipio `simert2026` (cámbialos con `SIMERT_PIN_AGENTE` y `SIMERT_PIN_ADMIN`).

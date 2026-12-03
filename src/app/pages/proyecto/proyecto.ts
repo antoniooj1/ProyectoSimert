@@ -36,6 +36,16 @@ export class Proyecto {
     }
   ];
 
+  /** Lo que diferencia esta propuesta de una app tradicional de estacionamiento. */
+  readonly diferencias = [
+    { icono: 'qr', titulo: 'Sin descargar ninguna app', texto: 'Cada cuadra tiene un letrero con QR. Se escanea con la cámara y se paga en la web con la calle ya puesta. Ideal para turistas, adultos mayores y quien tiene poco espacio en el celular.' },
+    { icono: 'dinero', titulo: 'Puntos SIMERT en efectivo', texto: 'Tiendas y vendedores de tarjetas cobran en efectivo y registran el pago con la placa, ganando una comisión. Nadie pierde su trabajo y quien no tiene banco también puede pagar.' },
+    { icono: 'celular', titulo: 'Paga como paga Loja', texto: 'Ahorita del Banco de Loja como primera opción, además de DeUna, tarjeta y transferencia. Sin recargas de saldo previas: se paga solo lo que se usa.' },
+    { icono: 'carro', titulo: 'Rotación real', texto: 'La plataforma no permite pagar más del máximo de la zona en el mismo lugar. Los espacios vuelven a estar disponibles y el centro deja de estar ocupado todo el día.' },
+    { icono: 'mapa', titulo: 'Espacios libres por calle', texto: 'El conductor ve qué calles tienen lugar antes de salir. Menos vueltas, menos tráfico y menos contaminación en el centro.' },
+    { icono: 'grafico', titulo: 'El Municipio ve todo en vivo', texto: 'Recaudación por hora, zona y medio de pago; calles más llenas; multas pendientes. Reportes exportables y reglas que se ajustan sin reprogramar.' }
+  ];
+
   readonly fases = [
     { titulo: 'Piloto en la Zona A', texto: 'Pago digital y verificación por placa conviviendo con las tarjetas actuales. Capacitación de agentes.' },
     { titulo: 'Integración', texto: 'Pasarela de pago local, facturación electrónica del SRI y conexión con el sistema de recaudación municipal.' },

@@ -2,7 +2,7 @@
   <div class="pr-hero-texto">
     <p class="pr-sello">Propuesta para el GAD Municipal de Loja</p>
     <h1>SIMERT digital: estacionar en Loja sin papel, sin filas y sin multas por olvido</h1>
-    <p class="pr-lead">Una sola plataforma para que el conductor pague desde su celular, el agente controle con la placa y el Municipio vea la recaudación y la ocupación en tiempo real.</p>
+    <p class="pr-lead">El conductor paga escaneando el QR de la cuadra, sin descargar nada, o en efectivo en una tienda. El agente controla con la placa. El Municipio ve la recaudación y la ocupación en tiempo real.</p>
     <div class="pr-botones">
       <a class="btn-amarillo" routerLink="/">Probar la app <app-icono nombre="flecha" [tam]="18" /></a>
       <a class="btn-claro" routerLink="/municipio">Ver panel municipal</a>
@@ -51,6 +51,23 @@
         <a class="btn-secundario" [routerLink]="a.ruta">{{ a.boton }}</a>
       </article>
     }
+  </div>
+</section>
+
+<section class="pr-bloque">
+  <h2 class="titulo-seccion">Por qué esta propuesta es diferente</h2>
+  <div class="pr-problemas">
+    @for (d of diferencias; track d.titulo) {
+      <article class="tarjeta pr-diferencia">
+        <span class="pr-icono"><app-icono [nombre]="d.icono" [tam]="24" /></span>
+        <h3>{{ d.titulo }}</h3>
+        <p>{{ d.texto }}</p>
+      </article>
+    }
+  </div>
+  <div class="pr-botones pr-botones-claros">
+    <a class="btn-secundario" routerLink="/letreros"><app-icono nombre="qr" [tam]="18" /> Ver los letreros con QR</a>
+    <a class="btn-secundario" routerLink="/punto"><app-icono nombre="dinero" [tam]="18" /> Probar el Punto SIMERT</a>
   </div>
 </section>
 

@@ -18,8 +18,11 @@
 
 <section class="hero">
   <form class="tarjeta pago" (ngSubmit)="pagar()" novalidate>
+    @if (desdeQr()) {
+      <p class="cinta-qr"><app-icono nombre="pin" [tam]="18" /> Estás en <strong>{{ calle() }}</strong> · Zona {{ zona() }}. Solo escribe tu placa y elige el tiempo.</p>
+    }
     <h1>Paga tu estacionamiento en segundos</h1>
-    <p class="sub">Sin tarjetas de papel ni kioskos. El agente verifica tu pago con la placa.</p>
+    <p class="sub">Sin descargar nada, sin tarjetas de papel ni kioskos. El agente verifica tu pago con la placa.</p>
 
     <!-- Paso 1 -->
     <div class="paso">

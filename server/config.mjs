@@ -90,4 +90,7 @@ export const PIN_ADMIN = process.env.SIMERT_PIN_ADMIN || 'simert2026';
 // Modo demo: ignora los horarios para poder presentar la app a cualquier hora.
 export const DEMO_HORARIO = process.env.SIMERT_DEMO_HORARIO === '1';
 export const METODOS_PAGO = ['ahorita', 'deuna', 'tarjeta', 'transferencia'];
+/** Puntos SIMERT: tiendas y vendedores que cobran en efectivo y registran el pago por placa. */
+export const PIN_PUNTO = process.env.SIMERT_PIN_PUNTO || 'punto2026';
+export const COMISION_PUNTO = Number(process.env.SIMERT_COMISION_PUNTO || 0.08); // 8% de cada venta
 export const MODO_PAGO = process.env.SIMERT_MODO_PAGO || 'simulado';

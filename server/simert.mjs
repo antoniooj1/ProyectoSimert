@@ -1,6 +1,6 @@
 import { DatabaseSync } from 'node:sqlite';
 import {
-  DEMO_HORARIO, ESPACIOS_POR_CALLE, FRACCION_MIN, GRACIA_MIN, METODOS_PAGO, MODO_PAGO, ROTACION_MIN, SANCIONES, SBU, ZONAS
+  COMISION_PUNTO, DEMO_HORARIO, ESPACIOS_POR_CALLE, FRACCION_MIN, GRACIA_MIN, METODOS_PAGO, MODO_PAGO, ROTACION_MIN, SANCIONES, SBU, ZONAS
 } from './config.mjs';
 import {
   cotizar, estadoZona, evaluarVehiculo, horaLocal, inicioDelDia, round2, sancion
@@ -61,6 +61,12 @@ export class Simert {
   constructor(archivo, { ahora = () => new Date(), semilla = true } = {}) {
     this.db = new DatabaseSync(archivo);
     this.db.exec(ESQUEMA);
+    // Columna agregada después: vendedor del punto SIMERT que cobró en efectivo.
+    try {
+      this.db.exec('ALTER TABLE sesiones ADD COLUMN vendedor TEXT');
+    } catch {
+      /* ya existe */
+    }
     this.ahora = ahora;
     if (semilla && this.contar('sesiones') === 0) this.sembrar();
   }
@@ -79,6 +85,7 @@ export class Simert {
       rotacionMin: ROTACION_MIN,
       sbu: SBU,
       metodosPago: METODOS_PAGO,
+      comisionPunto: COMISION_PUNTO,
       modoPago: MODO_PAGO,
       demo: DEMO_HORARIO,
       sanciones: SANCIONES.map(({ hasta, ...s }) => ({ ...s, hasta: Number.isFinite(hasta) ? hasta : null })),
@@ -305,6 +312,22 @@ export class Simert {
     return this.orden(ref);
   }
 
+  // ---------- Punto SIMERT (cobro en efectivo) ----------
+  ventaPunto({ placa, zona, calle, minutos, vendedor }) {
+    const { sesion } = this.estacionar({ placa, zona, calle, minutos });
+    this.db.prepare(`UPDATE sesiones SET vendedor = ? WHERE id = ?`).run(vendedor.trim(), sesion.id);
+    return this.confirmarPago(sesion.id, 'efectivo');
+  }
+
+  ventasPunto(vendedor) {
+    const hoy = iso(inicioDelDia(this.ahora()));
+    const ventas = this.db
+      .prepare(`SELECT * FROM sesiones WHERE estado = 'pagado' AND metodo = 'efectivo' AND vendedor = ? AND pagado >= ? ORDER BY pagado DESC`)
+      .all(vendedor.trim(), hoy);
+    const total = round2(ventas.reduce((a, v) => a + v.monto, 0));
+    return { vendedor: vendedor.trim(), ventas, total, comision: round2(total * COMISION_PUNTO), porcentaje: COMISION_PUNTO };
+  }
+
   // ---------- Agente de control ----------
   registrarInfraccion({ placa, zona, calle, codigo, observacion, agente }) {
     const now = this.ahora();
@@ -376,7 +399,10 @@ export class Simert {
     }
 
     const activos = bases.filter((s) => Date.parse(s.vence) > now.getTime());
+    const porMetodo = {};
+    for (const p of pagadas) porMetodo[p.metodo || 'otro'] = round2((porMetodo[p.metodo || 'otro'] ?? 0) + p.monto);
     return {
+      porMetodo,
       recaudadoTiempo: round2(pagadas.reduce((a, s) => a + s.monto, 0)),
       recaudadoMultas: round2(multasPagadasHoy.reduce((a, m) => a + m.multa, 0)),
       transacciones: pagadas.length,
@@ -459,7 +485,9 @@ export class Simert {
           `INSERT INTO sesiones (id, recibo, placa, zona, calle, minutos, monto, estado, extension_de, inicio, vence, creado)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
         ).run(...Object.values(sesion));
-        this.confirmarPago(sesion.id, ['ahorita', 'ahorita', 'deuna', 'tarjeta'][hace % 4]);
+        const metodo = ['ahorita', 'ahorita', 'deuna', 'tarjeta', 'efectivo'][hace % 5];
+        if (metodo === 'efectivo') this.db.prepare(`UPDATE sesiones SET vendedor = 'Punto Plaza San Sebastián' WHERE id = ?`).run(sesion.id);
+        this.confirmarPago(sesion.id, metodo);
       }
       this.ahora = en(10);
       const m = this.registrarInfraccion({
