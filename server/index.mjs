@@ -16,6 +16,13 @@ const PORT = Number(process.env.PORT || 3000);
 const simert = new Simert(DB_FILE);
 const app = express();
 app.disable('x-powered-by');
+// TEMPORAL: recibe el mapa base generado en el navegador (solo demo, se quita luego)
+if (process.env.SIMERT_DEMO_HORARIO === '1') {
+  app.post('/api/dev/mapa-base', express.text({ limit: '3mb' }), (req, res) => {
+    fs.writeFileSync(path.join(__dirname, 'mapa-base.json'), req.body);
+    res.json({ ok: true, bytes: req.body.length });
+  });
+}
 app.use(express.json({ limit: '32kb' }));
 
 // ---------- Validación ----------
