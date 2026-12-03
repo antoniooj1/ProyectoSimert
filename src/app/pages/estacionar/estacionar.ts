@@ -44,6 +44,11 @@ export class Estacionar implements OnInit, OnDestroy {
     for (const c of this.zonaDisp()?.calles ?? []) mapa.set(c.calle, c.libres);
     return mapa;
   });
+  readonly infoCalles = computed(() => {
+    const r: Record<string, { libres: number; espacios: number }> = {};
+    for (const z of this.disponibilidad()?.zonas ?? []) for (const c of z.calles) r[c.calle] = { libres: c.libres, espacios: c.espacios };
+    return r;
+  });
   readonly libresPorZona = computed(() => {
     const r: Record<string, number> = {};
     for (const z of this.disponibilidad()?.zonas ?? []) r[z.id] = z.libres;
@@ -104,6 +109,12 @@ export class Estacionar implements OnInit, OnDestroy {
     this.calle.set('');
     const max = this.config()?.zonas.find((z) => z.id === id)?.maxMin ?? 0;
     if (this.minutos() > max) this.minutos.set(max);
+  }
+
+  /** Tocar una calle en el mapa la elige en el formulario. */
+  tocarCalle(e: { zona: string; calle: string }): void {
+    if (e.zona !== this.zona()) this.elegirZona(e.zona);
+    this.calle.set(e.calle);
   }
 
   pagar(): void {

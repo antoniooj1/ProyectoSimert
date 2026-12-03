@@ -24,6 +24,8 @@ export interface Zona {
   calles: string[];
   color: string;
   poligono: [number, number][];
+  /** Trazado de cada calle tarifada: tramos de puntos [lat, lng]. */
+  trazos: Record<string, [number, number][][]>;
   estado: EstadoZona;
 }
 

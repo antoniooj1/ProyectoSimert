@@ -38,7 +38,7 @@ PIN de la demo: agente `agente2026`, Municipio `simert2026` (cámbialos con `SIM
 Fuentes: loja.gob.ec/contenido/simert, Reforma 001-2014 (Art. 7 y 33) y lo informado sobre la Ordenanza 050-2022 y su reforma de 2026. **Confirmar con la UMTT-L**: el PDF publicado de la Ordenanza 050-2022 está escaneado.
 
 **Por confirmar:**
-- Los polígonos de las zonas en el mapa son **aproximados**; reemplazarlos en `server/config.mjs` por el GeoJSON oficial.
+- El trazado de las calles (`server/calles-geo.json`) viene de OpenStreetMap (© colaboradores de OpenStreetMap, ODbL). Los límites de zona se trazaron con las calles que la ordenanza menciona como límites.
 - Los espacios por calle (`ESPACIOS_POR_CALLE`) son **estimados**. En `npm run demo` la ocupación se simula; con `npm start` se calcula con los pagos activos.
 
 ## Tecnología

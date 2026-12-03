@@ -53,7 +53,8 @@ import { comoLlegar, nivelLibres } from '../../util';
             }
           </div>
           <div class="lado">
-            <app-mapa-zonas [zonas]="c.zonas" [seleccionada]="zona()" [libres]="libresPorZona()" (elegir)="zona.set($event)" />
+            <app-mapa-zonas [zonas]="c.zonas" [seleccionada]="zona()" [libres]="libresPorZona()" [callesLibres]="infoCalles()"
+              (elegir)="zona.set($event)" (elegirCalle)="zona.set($event.zona)" />
             <div class="tarjeta leyenda-niveles">
               <p><i data-nivel="alto"></i> Hay espacio</p>
               <p><i data-nivel="medio"></i> Pocos lugares</p>
@@ -78,6 +79,11 @@ export class Espacios implements OnInit, OnDestroy {
   readonly zona = signal('A');
   private refresco = 0;
 
+  readonly infoCalles = computed(() => {
+    const r: Record<string, { libres: number; espacios: number }> = {};
+    for (const z of this.datos()?.zonas ?? []) for (const c of z.calles) r[c.calle] = { libres: c.libres, espacios: c.espacios };
+    return r;
+  });
   readonly libresPorZona = computed(() => {
     const r: Record<string, number> = {};
     for (const z of this.datos()?.zonas ?? []) r[z.id] = z.libres;

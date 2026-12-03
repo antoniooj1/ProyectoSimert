@@ -6,6 +6,11 @@
 //  - Reforma 2026 en trámite: Zona B hasta 3 h.
 // La ordenanza 050-2022 publicada está escaneada: CONFIRMAR estos valores con la UMTT-L.
 
+import { readFileSync } from 'node:fs';
+
+/** Trazado real de las calles de cada zona (© colaboradores de OpenStreetMap, licencia ODbL). */
+const TRAZOS = JSON.parse(readFileSync(new URL('./calles-geo.json', import.meta.url), 'utf8'));
+
 export const TZ = 'America/Guayaquil';
 export const OFFSET_HORAS = -5; // Ecuador no usa horario de verano
 
@@ -39,10 +44,11 @@ export const ZONAS = [
       'Colón', 'Imbabura', 'Quito', 'Mercadillo', 'Lourdes', 'Catacocha', 'José Félix de Valdivieso'
     ],
     color: '#1d4ed8',
-    // Polígono APROXIMADO para la demo: reemplazar por el GeoJSON oficial del Municipio.
+    // Límites según las calles que la delimitan (Valdivieso, Juan José Peña, Catacocha, Ramón Pinto).
     poligono: [
-      [-3.9905, -79.2075], [-3.9905, -79.1985], [-4.0040, -79.1985], [-4.0040, -79.2075]
-    ]
+      [-3.9920, -79.2068], [-3.9920, -79.1984], [-4.0040, -79.1984], [-4.0040, -79.2068]
+    ],
+    trazos: TRAZOS.A
   },
   {
     id: 'B',
@@ -55,8 +61,9 @@ export const ZONAS = [
     calles: ['Av. Salvador Bustamante Celi', 'Av. Isidro Ayora', 'Miguel Cano Madrid', 'Velasco Ibarra'],
     color: '#d97706',
     poligono: [
-      [-3.9725, -79.2050], [-3.9725, -79.1985], [-3.9790, -79.1985], [-3.9790, -79.2050]
-    ]
+      [-3.9682, -79.2066], [-3.9682, -79.2008], [-3.9790, -79.2008], [-3.9790, -79.2066]
+    ],
+    trazos: TRAZOS.B
   }
 ];
 
