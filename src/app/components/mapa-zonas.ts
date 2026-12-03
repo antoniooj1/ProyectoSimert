@@ -4,6 +4,32 @@ import {
 import * as L from 'leaflet';
 import { Zona } from '../models/simert';
 import { nivelLibres } from '../util';
+import BASE from './mapa-base.json';
+
+/** Decodifica una polilínea codificada (algoritmo de Google, precisión 5). */
+function decodificar(cadena: string): L.LatLngTuple[] {
+  const puntos: L.LatLngTuple[] = [];
+  let i = 0, lat = 0, lng = 0;
+  const leer = () => {
+    let r = 0, s = 0, b: number;
+    do { b = cadena.charCodeAt(i++) - 63; r |= (b & 0x1f) << s; s += 5; } while (b >= 0x20);
+    return r & 1 ? ~(r >> 1) : r >> 1;
+  };
+  while (i < cadena.length) {
+    lat += leer();
+    lng += leer();
+    puntos.push([lat / 1e5, lng / 1e5]);
+  }
+  return puntos;
+}
+
+/** Mapa base propio (OpenStreetMap simplificado): calles, río y parques de Loja. */
+const CAPA_BASE = {
+  mayores: (BASE.mayores as string[]).map(decodificar),
+  calles: (BASE.calles as string[]).map(decodificar),
+  rio: (BASE.rio as string[]).map(decodificar),
+  parques: (BASE.parques as string[]).map(decodificar)
+};
 
 export interface InfoCalle {
   libres: number;
@@ -60,16 +86,33 @@ export class MapaZonas implements AfterViewInit, OnDestroy {
       zoomControl: false,
       attributionControl: true,
       zoomSnap: 0.25,
-      zoomDelta: 0.5
+      zoomDelta: 0.5,
+      minZoom: 14,
+      maxZoom: 18.5,
+      maxBounds: L.latLngBounds([-4.016, -79.222], [-3.956, -79.184]),
+      maxBoundsViscosity: 0.8,
+      preferCanvas: false
     }).setView([-3.998, -79.2026], 16);
     this.mapa.attributionControl.setPrefix(false);
     L.control.zoom({ position: 'bottomright' }).addTo(this.mapa);
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 19,
-      className: 'mapa-base',
-      attribution: '© colaboradores de OpenStreetMap'
-    }).addTo(this.mapa);
+    this.mapa.attributionControl.addAttribution('© colaboradores de OpenStreetMap');
+    this.dibujarBase(this.mapa);
     this.dibujar();
+  }
+
+  /** Fondo limpio estilo app de mapas, dibujado en canvas para que sea liviano. */
+  private dibujarBase(mapa: L.Map): void {
+    const lienzo = L.canvas({ padding: 0.5 });
+    const capa = (lineas: L.LatLngTuple[][], o: L.PolylineOptions) =>
+      L.polyline(lineas, { renderer: lienzo, interactive: false, lineCap: 'round', lineJoin: 'round', ...o }).addTo(mapa);
+    L.polygon(CAPA_BASE.parques, {
+      renderer: lienzo, interactive: false, stroke: false, fillColor: '#cfe9d2', fillOpacity: 1
+    }).addTo(mapa);
+    capa(CAPA_BASE.rio, { color: '#a7d0f0', weight: 6 });
+    capa(CAPA_BASE.calles, { color: '#dde3eb', weight: 7 });
+    capa(CAPA_BASE.mayores, { color: '#d3dae4', weight: 11 });
+    capa(CAPA_BASE.calles, { color: '#ffffff', weight: 5 });
+    capa(CAPA_BASE.mayores, { color: '#ffffff', weight: 8.5 });
   }
 
   ngOnDestroy(): void {
@@ -91,11 +134,10 @@ export class MapaZonas implements AfterViewInit, OnDestroy {
       // Contorno discreto de la zona
       const contorno = L.polygon(z.poligono, {
         color: '#0b2a5b',
-        weight: 1.5,
-        opacity: activa ? 0.55 : 0.3,
-        dashArray: '4 6',
-        fillColor: '#0b2a5b',
-        fillOpacity: activa ? 0.04 : 0.02,
+        weight: activa ? 2 : 1.5,
+        opacity: activa ? 0.35 : 0.18,
+        fillColor: '#1d4ed8',
+        fillOpacity: activa ? 0.06 : 0.03,
         interactive: false
       }).addTo(mapa);
       this.capas.push(contorno);
@@ -107,16 +149,16 @@ export class MapaZonas implements AfterViewInit, OnDestroy {
         const elegida = activa && nombre === calleSel;
         const borde = L.polyline(tramos, {
           color: elegida ? '#0b2a5b' : '#ffffff',
-          weight: elegida ? 13 : 9,
-          opacity: 0.95,
+          weight: elegida ? 12 : 8.5,
+          opacity: 1,
           lineCap: 'round',
           lineJoin: 'round',
           interactive: false
         }).addTo(mapa);
         const linea = L.polyline(tramos, {
           color,
-          weight: elegida ? 8 : 6,
-          opacity: activa ? 1 : 0.75,
+          weight: elegida ? 7 : 5,
+          opacity: activa ? 1 : 0.7,
           lineCap: 'round',
           lineJoin: 'round'
         })
