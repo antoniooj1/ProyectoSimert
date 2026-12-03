@@ -155,7 +155,7 @@
 
   @if (config(); as c) {
     <div class="lado">
-      <app-mapa-zonas [zonas]="c.zonas" [seleccionada]="zona()" (elegir)="elegirZona($event)" />
+      <app-mapa-zonas [zonas]="c.zonas" [seleccionada]="zona()" [libres]="libresPorZona()" (elegir)="elegirZona($event)" />
       @if (zonaDisp(); as zd) {
         <div class="tarjeta disp">
           <div class="disp-cabecera">

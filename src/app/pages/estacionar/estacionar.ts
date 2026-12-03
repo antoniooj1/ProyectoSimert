@@ -44,6 +44,11 @@ export class Estacionar implements OnInit, OnDestroy {
     for (const c of this.zonaDisp()?.calles ?? []) mapa.set(c.calle, c.libres);
     return mapa;
   });
+  readonly libresPorZona = computed(() => {
+    const r: Record<string, number> = {};
+    for (const z of this.disponibilidad()?.zonas ?? []) r[z.id] = z.libres;
+    return r;
+  });
   readonly sugeridas = computed(() =>
     [...(this.zonaDisp()?.calles ?? [])].sort((a, b) => b.libres - a.libres).slice(0, 4)
   );
