@@ -41,6 +41,7 @@ Requiere Node 22.13 o superior.
 ```bash
 npm install
 npm start          # API en http://localhost:3000 (crea server/simert.db con datos de ejemplo)
+npm run demo       # igual, pero con las zonas siempre en horario de cobro (para presentar)
 npm run dev        # en otra terminal: Angular en http://localhost:4200
 npm run test:server
 ```

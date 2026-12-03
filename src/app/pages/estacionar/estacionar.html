@@ -17,7 +17,7 @@
             <button type="button" [class.on]="zona() === z.id" (click)="zona.set(z.id)">
               <strong>Zona {{ z.id }}</strong>
               <small [class.cerrada]="!z.estado.abierta">
-                {{ z.estado.abierta ? 'Cobro hasta las ' + z.estado.cierra : 'Fuera de horario' }}
+                {{ z.estado.abierta ? (z.estado.cierra ? 'Cobro hasta las ' + z.estado.cierra : 'Cobro activo (modo demo)') : 'Fuera de horario' }}
               </small>
             </button>
           }

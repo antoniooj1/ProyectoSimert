@@ -55,7 +55,7 @@
             @for (z of r.zonas; track z.id) {
               <li>
                 <span><strong>{{ z.nombre }}</strong><br />
-                  <small [class.cerrada]="!z.estado.abierta">{{ z.estado.abierta ? 'Cobro activo hasta ' + z.estado.cierra : 'Fuera de horario' }}</small>
+                  <small [class.cerrada]="!z.estado.abierta">{{ z.estado.abierta ? (z.estado.cierra ? 'Cobro activo hasta ' + z.estado.cierra : 'Cobro activo (modo demo)') : 'Fuera de horario' }}</small>
                 </span>
                 <span class="num">{{ z.activos }} veh.<br /><small>{{ dinero(z.recaudado) }}</small></span>
               </li>

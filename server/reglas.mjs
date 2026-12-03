@@ -1,5 +1,5 @@
 import {
-  BLOQUE_MIN, GRACIA_MIN, OFFSET_HORAS, SANCIONES, SIN_PAGO_DESPUES_MIN, TARIFA_30_MIN, TZ
+  BLOQUE_MIN, DEMO_HORARIO, GRACIA_MIN, OFFSET_HORAS, SANCIONES, SIN_PAGO_DESPUES_MIN, TARIFA_30_MIN, TZ
 } from './config.mjs';
 
 const DIAS = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
@@ -32,6 +32,7 @@ export function horaLocal(date) {
 }
 
 export function estadoZona(zona, now = new Date()) {
+  if (DEMO_HORARIO) return { abierta: true, minutosParaCierre: 24 * 60, cierra: null };
   const { dia, minutos } = partesLocales(now);
   const tramo = zona.horario.find(
     (t) => t.dias.includes(dia) && minutos >= aMin(t.desde) && minutos < aMin(t.hasta)

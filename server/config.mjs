@@ -59,4 +59,6 @@ export const SANCIONES = [
 
 export const PIN_AGENTE = process.env.SIMERT_PIN_AGENTE || 'agente2026';
 export const PIN_ADMIN = process.env.SIMERT_PIN_ADMIN || 'simert2026';
+// Modo demo: ignora los horarios para poder presentar la app a cualquier hora.
+export const DEMO_HORARIO = process.env.SIMERT_DEMO_HORARIO === '1';
 export const MODO_PAGO = process.env.SIMERT_MODO_PAGO || 'simulado';
