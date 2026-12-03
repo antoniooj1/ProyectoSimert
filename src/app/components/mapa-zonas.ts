@@ -22,7 +22,10 @@ const COLOR_NIVEL = { alto: '#12a150', medio: '#f0a100', bajo: '#d92d35' } as co
       <div #mapa class="mapa" role="img" aria-label="Mapa de las calles SIMERT de Loja con sus espacios libres"></div>
       <div class="mapa-leyenda">
         @for (z of zonas(); track z.id) {
-          <button type="button" [class.on]="z.id === seleccionada()" (click)="elegir.emit(z.id)">Zona {{ z.id }}</button>
+          <button type="button" [class.on]="z.id === seleccionada()" (click)="elegir.emit(z.id)">
+            Zona {{ z.id }}
+            @if (libres()[z.id] !== undefined) { <small>{{ libres()[z.id] }} libres</small> }
+          </button>
         }
       </div>
       <div class="mapa-semaforo" aria-hidden="true">
@@ -76,7 +79,6 @@ export class MapaZonas implements AfterViewInit, OnDestroy {
   private dibujar(): void {
     const zonas = this.zonas();
     const sel = this.seleccionada();
-    const libres = this.libres();
     const info = this.callesLibres();
     const calleSel = this.calle();
     const mapa = this.mapa;
@@ -128,30 +130,13 @@ export class MapaZonas implements AfterViewInit, OnDestroy {
         this.capas.push(borde, linea);
       }
 
-      // Etiqueta de la zona en su borde norte
-      const b = L.latLngBounds(z.poligono);
-      const n = libres[z.id];
-      const etiqueta = L.marker([b.getNorth(), b.getCenter().lng], {
-        icon: L.divIcon({
-          className: '',
-          html:
-            `<div class="zona-etiqueta${activa ? ' activa' : ''}">` +
-            `<strong>Zona ${z.id}</strong>` +
-            (n !== undefined ? `<span>${n} libres</span>` : '') +
-            `</div>`,
-          iconSize: [0, 0]
-        }),
-        keyboard: false
-      }).addTo(mapa);
-      etiqueta.on('click', () => this.elegir.emit(z.id));
-      this.capas.push(etiqueta);
     }
 
     const zonaSel = zonas.find((z) => z.id === sel);
     if (zonaSel && this.zonaEnfocada !== sel) {
       this.zonaEnfocada = sel;
       mapa.flyToBounds(L.latLngBounds(zonaSel.poligono), {
-        paddingTopLeft: [12, 58],
+        paddingTopLeft: [12, 54],
         paddingBottomRight: [44, 40],
         maxZoom: 17,
         duration: 0.6

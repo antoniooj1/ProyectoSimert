@@ -200,6 +200,8 @@ button:disabled { opacity: 0.6; cursor: wait; }
   background: rgba(255, 255, 255, 0.96); box-shadow: 0 2px 10px rgba(15, 23, 42, 0.16);
 }
 .mapa-leyenda button.on { background: var(--azul); color: var(--amarillo); }
+.mapa-leyenda button small { margin-left: 0.35rem; font-size: 0.74rem; font-weight: 600; color: var(--gris, #5b6577); }
+.mapa-leyenda button.on small { color: #fff; opacity: 0.85; }
 .mapa-semaforo {
   position: absolute; left: 12px; bottom: 12px; z-index: 500; display: flex; gap: 10px; flex-wrap: wrap;
   padding: 0.4rem 0.7rem; border-radius: 12px; background: rgba(255, 255, 255, 0.95);
