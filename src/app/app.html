@@ -1,28 +1,67 @@
 <div class="shell">
-  <header class="topbar">
-    <a routerLink="/" class="brand">
-      <img class="brand-logo" src="/logo.png" alt="City Parking" />
-      <span>
-        <strong>City Parking</strong>
-        <small>City of Harare</small>
-      </span>
+  <header class="topbar no-imprimir">
+    <a routerLink="/" class="marca" aria-label="SIMERT Loja, inicio">
+      <img src="/logo.svg" alt="" width="40" height="40" />
+      <span><strong>SIMERT</strong><small>Municipio de Loja</small></span>
     </a>
-    <nav class="nav">
-      <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Pay</a>
-      <a routerLink="/monitor" routerLinkActive="active">My hours</a>
-      <a routerLink="/admin" routerLinkActive="active">Dashboard</a>
+    <nav class="nav-escritorio" aria-label="Principal">
+      @for (p of pestanas; track p.ruta) {
+        <a [routerLink]="p.ruta" routerLinkActive="activo" [routerLinkActiveOptions]="{ exact: p.exacta }">{{ p.texto }}</a>
+      }
+    </nav>
+    <nav class="nav-roles" aria-label="Funcionarios">
+      <a routerLink="/punto" routerLinkActive="activo"><app-icono nombre="dinero" [tam]="18" /> Punto</a>
+      <a routerLink="/agente" routerLinkActive="activo"><app-icono nombre="escudo" [tam]="18" /> Agente</a>
+      <a routerLink="/municipio" routerLinkActive="activo"><app-icono nombre="edificio" [tam]="18" /> Municipio</a>
     </nav>
   </header>
 
-  <main class="page">
+  @if (config()?.demo) {
+    <p class="cinta-demo no-imprimir"><strong>Demo</strong> · horario siempre activo · pagos y ocupación simulados</p>
+  }
+
+  @if (aviso.alerta()) {
+    <div class="aviso-global no-imprimir" role="alert">
+      <app-icono nombre="campana" />
+      <span>{{ aviso.alerta() }}</span>
+      <a routerLink="/mi-tiempo" (click)="aviso.cerrarAlerta()">Ampliar</a>
+      <button type="button" (click)="aviso.cerrarAlerta()" aria-label="Cerrar aviso"><app-icono nombre="cerrar" [tam]="18" /></button>
+    </div>
+  }
+
+  <main class="pagina">
     <router-outlet />
   </main>
 
-  <footer class="foot">
-    <img class="foot-logo" src="/logo.png" alt="" />
-    <div>
-      <p>City of Harare prepaid parking · USD $1 / hour · ZiG at official rate.</p>
-      <p>© {{ year }} City Parking · Payments by ClicknPay · Demo portal</p>
+  <footer class="pie no-imprimir">
+    <div class="pie-columnas">
+      <div>
+        <strong>SIMERT Loja digital</strong>
+        <p>Sistema Municipal de Estacionamiento Rotativo Tarifado. Prototipo de digitalización.</p>
+      </div>
+      <div>
+        <a routerLink="/proyecto">Conoce el proyecto</a>
+        <a routerLink="/punto">Puntos SIMERT (efectivo)</a>
+        <a routerLink="/letreros">Letreros con QR</a>
+        <a routerLink="/agente">Acceso agentes</a>
+        <a routerLink="/municipio">Panel municipal</a>
+      </div>
+      <div>
+        <p>Horarios, zonas y sanciones según loja.gob.ec/contenido/simert.</p>
+        <p>© {{ anio }} · Propuesta para el GAD Municipal de Loja</p>
+      </div>
     </div>
   </footer>
+
+  <nav class="tabbar no-imprimir" aria-label="Navegación de la app">
+    @for (p of pestanas; track p.ruta) {
+      <a [routerLink]="p.ruta" routerLinkActive="activo" [routerLinkActiveOptions]="{ exact: p.exacta }">
+        <app-icono [nombre]="p.icono" />
+        <span>{{ p.texto }}</span>
+        @if (p.ruta === '/mi-tiempo' && aviso.restanteMs() > 0) {
+          <i class="punto" aria-label="Tiempo activo"></i>
+        }
+      </a>
+    }
+  </nav>
 </div>

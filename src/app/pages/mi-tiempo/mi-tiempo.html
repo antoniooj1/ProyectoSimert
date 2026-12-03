@@ -1,0 +1,123 @@
+<section class="angosto">
+  <h1>Mi tiempo</h1>
+  @if (api.misVehiculos().length) {
+    <div class="chips">
+      @for (p of api.misVehiculos(); track p) {
+        <button type="button" class="chip placa" [class.on]="placa === p" (click)="elegir(p)">
+          <app-icono nombre="carro" [tam]="16" /> {{ p }}
+        </button>
+      }
+    </div>
+  }
+  <form class="buscador" (ngSubmit)="buscar()">
+    <label class="campo">
+      <span>Placa</span>
+      <input name="placa" [(ngModel)]="placa" class="placa-input" placeholder="LBC-1234" autocomplete="off" />
+    </label>
+    <button class="btn-principal" type="submit" [disabled]="cargando()">{{ cargando() ? 'Buscando…' : 'Consultar' }}</button>
+  </form>
+
+  @if (error()) {
+    <p class="err" role="alert">{{ error() }}</p>
+  }
+
+  @if (!vehiculo() && !cargando()) {
+    <div class="tarjeta vacio">
+      <span class="vacio-icono"><app-icono nombre="reloj" [tam]="34" /></span>
+      <h2>Tu tiempo, siempre a la mano</h2>
+      <p class="sub">Escribe tu placa para ver cuánto te queda, ampliarlo sin volver al carro y recibir un aviso 10 minutos antes de que venza.</p>
+      <a class="enlace" routerLink="/">¿Aún no pagas? Paga aquí <app-icono nombre="flecha" [tam]="16" /></a>
+    </div>
+  }
+
+  @if (vehiculo(); as v) {
+    @if (v.sesion; as s) {
+      <article class="tarjeta contador" [attr.data-estado]="restanteMs() > 0 ? 'vigente' : enGracia() ? 'gracia' : 'vencido'">
+        <p class="etiqueta">
+          @if (restanteMs() > 0) { Tiempo restante } @else if (enGracia()) { Tiempo de gracia } @else { Tiempo vencido }
+        </p>
+        <p class="reloj">{{ reloj(restanteMs() > 0 ? restanteMs() : -restanteMs()) }}</p>
+        <div class="barra"><span [style.width.%]="progreso()"></span></div>
+        <p class="sub">
+          <strong class="placa">{{ s.placa }}</strong> · Zona {{ s.zona }} · {{ s.calle }} ·
+          vence a las {{ s.vence | date: 'HH:mm' }}
+        </p>
+        @if (enGracia()) {
+          <p class="alerta">Tu tiempo venció. Amplía ahora para evitar la multa.</p>
+        }
+
+        @if (ampliaciones().length) {
+          <h2>Ampliar sin volver al carro</h2>
+          <div class="chips">
+            @for (m of ampliaciones(); track m) {
+              <button type="button" class="chip" (click)="ampliar(m)" [disabled]="ampliando()">
+                +{{ duracion(m) }} · {{ dinero(cotizar(m, tarifaHora())) }}
+              </button>
+            }
+          </div>
+          <p class="fino">Llevas {{ duracion(v.minutosEnZona) }} en la Zona {{ s.zona }}. Puedes sumar hasta {{ duracion(v.minutosDisponibles) }} más (máximo {{ duracion(v.maxMinZona) }}).</p>
+        } @else if (restanteMs() > 0 || v.vuelveDesde) {
+          <p class="alerta">Ya usaste las {{ duracion(v.maxMinZona) }} permitidas en la Zona {{ s.zona }}. Al terminar debes mover el vehículo.
+            @if (v.vuelveDesde) { Podrás volver a pagar en esta zona desde las {{ v.vuelveDesde | date: 'HH:mm' }}. }
+          </p>
+        }
+        <div class="acciones-contador">
+          <a class="btn-secundario" [href]="comoLlegar(s.calle)" target="_blank" rel="noopener">
+            <app-icono nombre="ruta" [tam]="18" /> Cómo llegar a mi carro
+          </a>
+          <a class="btn-secundario" [routerLink]="['/recibo', s.id]"><app-icono nombre="qr" [tam]="18" /> Comprobante</a>
+        </div>
+        @if (restanteMs() > 0) {
+          @switch (aviso.permiso()) {
+            @case ('granted') {
+              <p class="aviso-ok"><app-icono nombre="campana" [tam]="18" /> Te avisaremos 10 minutos antes de que venza.</p>
+            }
+            @case ('default') {
+              <button type="button" class="btn-aviso" (click)="aviso.pedirPermiso()">
+                <app-icono nombre="campana" [tam]="18" /> Avisarme 10 minutos antes
+              </button>
+            }
+            @default {
+              <p class="fino">Mantén esta página abierta: te mostraremos un aviso 10 minutos antes de que venza.</p>
+            }
+          }
+        }
+      </article>
+    } @else {
+      <div class="tarjeta">
+        <p><strong class="placa">{{ v.placa }}</strong> no tiene tiempo pagado vigente.</p>
+        <a class="btn-principal" routerLink="/">Pagar estacionamiento</a>
+      </div>
+    }
+
+    @if (v.multas.length) {
+      <div class="tarjeta">
+        <h2>Multas de esta placa</h2>
+        <ul class="lista">
+          @for (m of v.multas; track m.id) {
+            <li>
+              <span>{{ m.motivo }} · {{ m.creado | date: 'dd/MM HH:mm' }}</span>
+              <span class="num">{{ dinero(m.multa) }}</span>
+              <a [routerLink]="['/recibo', m.id]">{{ m.estado === 'pendiente' ? 'Pagar' : 'Ver' }}</a>
+            </li>
+          }
+        </ul>
+      </div>
+    }
+
+    @if (v.historial.length) {
+      <details class="tarjeta">
+        <summary>Historial de pagos</summary>
+        <ul class="lista">
+          @for (h of v.historial; track h.id) {
+            <li>
+              <span>{{ h.pagado | date: 'dd/MM HH:mm' }} · Zona {{ h.zona }} · {{ duracion(h.minutos) }}</span>
+              <span class="num">{{ dinero(h.monto) }}</span>
+              <a [routerLink]="['/recibo', h.id]">Ver</a>
+            </li>
+          }
+        </ul>
+      </details>
+    }
+  }
+</section>

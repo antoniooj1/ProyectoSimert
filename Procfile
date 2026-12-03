@@ -1,1 +1,1 @@
-web: node server/index.mjs
+web: npm start

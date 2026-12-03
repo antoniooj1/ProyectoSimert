@@ -1,13 +1,17 @@
 services:
   - type: web
-    name: harare-city-parking
+    name: simert-loja
     runtime: node
     plan: free
-    buildCommand: npm ci --include=dev && npm run build
-    startCommand: node server/index.mjs
+    buildCommand: npm install --include=dev && npm run build
+    startCommand: npm start
     healthCheckPath: /api/health
     envVars:
       - key: NODE_VERSION
         value: "22"
       - key: NODE_ENV
         value: production
+      - key: SIMERT_PIN_AGENTE
+        generateValue: true
+      - key: SIMERT_PIN_ADMIN
+        generateValue: true

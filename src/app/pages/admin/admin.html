@@ -1,104 +1,172 @@
-<section class="panel wide">
-  @if (!unlocked()) {
-    <div class="gate">
-      <p class="eyebrow">Enforcement</p>
-      <h1>Operations dashboard</h1>
-      <p>View paid vehicles, time left, and amounts. Demo PIN: <code>citypark</code></p>
-      <form (ngSubmit)="unlock()">
-        <label>
-          <span>PIN</span>
-          <input name="pin" type="password" [(ngModel)]="pin" />
-        </label>
-        <button class="pay-btn" type="submit">Enter dashboard</button>
-      </form>
-      @if (pinError()) {
-        <p class="err">{{ pinError() }}</p>
+@if (!api.pinAdmin()) {
+  <section class="angosto">
+    <form class="tarjeta acceso" (ngSubmit)="entrar()">
+      <h1>Panel del Municipio</h1>
+      <p class="sub">Recaudación, ocupación e infracciones en tiempo real. PIN de la demo: <code>simert2026</code></p>
+      <label class="campo">
+        <span>PIN</span>
+        <input name="pin" type="password" [(ngModel)]="pin" autocomplete="current-password" />
+      </label>
+      @if (errorPin()) {
+        <p class="err" role="alert">{{ errorPin() }}</p>
       }
-    </div>
-  } @else {
-    <header class="dash-head">
-      <div>
-        <p class="eyebrow">Live bay activity</p>
-        <h1>Parking dashboard</h1>
-      </div>
-    </header>
-
-    <div class="stats">
-      <article><span>Paid vehicles</span><strong>{{ stats().vehicles }}</strong></article>
-      <article><span>Active now</span><strong>{{ stats().active }}</strong></article>
-      <article><span>Expiring &lt; 15 min</span><strong>{{ stats().expiring }}</strong></article>
-      <article><span>USD collected</span><strong>{{ stats().usd | number: '1.2-2' }}</strong></article>
-      <article><span>ZiG collected</span><strong>{{ stats().zwg | number: '1.2-2' }}</strong></article>
-    </div>
-
-    <form class="filters" (ngSubmit)="load()">
-      <label>
-        <span>Search plate / receipt</span>
-        <input name="q" [(ngModel)]="q" placeholder="AEF 1234" />
-      </label>
-      <label>
-        <span>Time left</span>
-        <select name="timeLeft" [(ngModel)]="timeLeft">
-          <option value="">All paid</option>
-          <option value="active">Active</option>
-          <option value="expiring">Expiring soon</option>
-          <option value="expired">Expired</option>
-          <option value="failed">Failed</option>
-        </select>
-      </label>
-      <label>
-        <span>Currency</span>
-        <select name="currency" [(ngModel)]="currency">
-          <option value="">USD &amp; ZiG</option>
-          <option value="USD">USD</option>
-          <option value="ZWG">ZiG (ZWG)</option>
-        </select>
-      </label>
-      <label>
-        <span>Min amount</span>
-        <input name="minAmount" type="number" min="0" step="0.01" [(ngModel)]="minAmount" />
-      </label>
-      <label>
-        <span>Max amount</span>
-        <input name="maxAmount" type="number" min="0" step="0.01" [(ngModel)]="maxAmount" />
-      </label>
-      <button class="pay-btn" type="submit">Apply filters</button>
+      <button class="btn-principal" type="submit">Entrar</button>
     </form>
-
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>Vehicle</th>
-            <th>Time left</th>
-            <th>Hours</th>
-            <th>Amount</th>
-            <th>Paid</th>
-            <th>Status</th>
-            <th></th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (s of sessions(); track s.id) {
-            <tr>
-              <td>
-                <strong>{{ s.vehicleReg }}</strong>
-                <small>{{ s.receiptNumber }}</small>
-              </td>
-              <td class="mono">{{ remaining(s) }}</td>
-              <td>{{ s.hours }}h</td>
-              <td>{{ money(s) }}</td>
-              <td>{{ s.paidAt ? (s.paidAt | date: 'short') : '—' }}</td>
-              <td><span class="pill" [attr.data-status]="s.status">{{ s.status }}</span></td>
-              <td><a [routerLink]="['/receipt', s.id]">Receipt</a></td>
-            </tr>
-          } @empty {
-            <tr>
-              <td colspan="7">No vehicles match these filters.</td>
-            </tr>
-          }
-        </tbody>
-      </table>
+  </section>
+} @else {
+  <section class="panel">
+    <div class="cabecera-rol">
+      <div>
+        <h1>Recaudación de hoy: {{ dinero(totalHoy()) }}</h1>
+        <p class="sub">Se actualiza cada 30 segundos.</p>
+      </div>
+      <div class="acciones">
+        <a class="btn-mini" routerLink="/letreros">Letreros con QR</a>
+        <button type="button" class="btn-mini" (click)="salir()">Salir</button>
+      </div>
     </div>
-  }
-</section>
+    @if (error()) {
+      <p class="err" role="alert">{{ error() }}</p>
+    }
+
+    @if (resumen(); as r) {
+      <div class="kpis">
+        <article><span>Por tiempo</span><strong>{{ dinero(r.recaudadoTiempo) }}</strong><small>{{ r.transacciones }} pagos</small></article>
+        <article><span>Por multas</span><strong>{{ dinero(r.recaudadoMultas) }}</strong><small>cobradas hoy</small></article>
+        <article><span>Vehículos con tiempo</span><strong>{{ r.activos }}</strong><small>{{ r.porVencer }} vencen en 15 min</small></article>
+        <article><span>En gracia</span><strong>{{ r.enGracia }}</strong><small>posibles infracciones</small></article>
+        <article><span>Infracciones hoy</span><strong>{{ r.infraccionesHoy }}</strong><small>{{ r.multasPendientes }} pendientes · {{ dinero(r.montoPendiente) }}</small></article>
+      </div>
+
+      <div class="dos-col">
+        <div class="tarjeta">
+          <h2>Ingresos por hora</h2>
+          <div class="barras" role="img" aria-label="Ingresos por hora de hoy">
+            @for (h of r.porHora; track h.hora) {
+              <div class="barra-h" [title]="h.hora + ':00 · ' + dinero(h.tiempo + h.multas)">
+                <span class="b-multas" [style.height.%]="(h.multas / maxHora()) * 100"></span>
+                <span class="b-tiempo" [style.height.%]="(h.tiempo / maxHora()) * 100"></span>
+                <small>{{ h.hora }}</small>
+              </div>
+            }
+          </div>
+          <p class="leyenda"><i class="l-tiempo"></i> Tiempo <i class="l-multas"></i> Multas</p>
+          @if (metodosHoy().length) {
+            <h2 class="sub-h">Cómo pagan hoy</h2>
+            <ul class="lista compacta-lista">
+              @for (m of metodosHoy(); track m.metodo) {
+                <li>
+                  <span>{{ metodos[m.metodo] || m.metodo }}
+                    <span class="medidor"><span [style.width.%]="m.porcentaje"></span></span>
+                  </span>
+                  <span class="num">{{ dinero(m.monto) }} · {{ m.porcentaje }}%</span>
+                </li>
+              }
+            </ul>
+          }
+        </div>
+        <div class="tarjeta">
+          <h2>Zonas</h2>
+          <ul class="lista">
+            @for (z of r.zonas; track z.id) {
+              <li>
+                <span><strong>{{ z.nombre }}</strong><br />
+                  <small [class.cerrada]="!z.estado.abierta">{{ z.estado.abierta ? (z.estado.cierra ? 'Cobro activo hasta ' + z.estado.cierra : 'Cobro activo (modo demo)') : 'Fuera de horario' }}</small>
+                </span>
+                <span class="num">{{ z.activos }} pagos<br /><small>{{ dinero(z.recaudado) }}</small></span>
+              </li>
+              <li class="ocupacion">
+                <div class="medidor" [attr.data-nivel]="ocupacionZona(z.id) >= 85 ? 'bajo' : ocupacionZona(z.id) >= 60 ? 'medio' : 'alto'">
+                  <span [style.width.%]="ocupacionZona(z.id)"></span>
+                </div>
+                <small>{{ ocupacionZona(z.id) }}% ocupado</small>
+              </li>
+            }
+          </ul>
+          @if (masLlenas().length) {
+            <h2 class="sub-h">Calles más llenas</h2>
+            <ul class="lista compacta-lista">
+              @for (c of masLlenas(); track c.zona + c.calle) {
+                <li><span>{{ c.calle }} <small>Zona {{ c.zona }}</small></span><span class="num">{{ c.ocupados }}/{{ c.espacios }}</span></li>
+              }
+            </ul>
+          }
+        </div>
+      </div>
+    }
+
+    <div class="pestanas" role="tablist">
+      <button type="button" role="tab" [class.on]="pestana() === 'sesiones'" (click)="pestana.set('sesiones')">Estacionamientos</button>
+      <button type="button" role="tab" [class.on]="pestana() === 'infracciones'" (click)="pestana.set('infracciones')">Infracciones</button>
+      <button type="button" class="btn-mini exportar" (click)="exportar()">Exportar CSV</button>
+    </div>
+
+    @if (pestana() === 'sesiones') {
+      <form class="filtros" (ngSubmit)="buscarSesiones()">
+        <input name="q" [(ngModel)]="filtroS.q" placeholder="Placa o comprobante" />
+        <select name="zona" [(ngModel)]="filtroS.zona">
+          <option value="">Todas las zonas</option><option value="A">Zona A</option><option value="B">Zona B</option>
+        </select>
+        <select name="estado" [(ngModel)]="filtroS.estado">
+          <option value="">Todos</option><option value="vigente">Vigente</option><option value="gracia">En gracia</option>
+          <option value="vencido">Vencido</option><option value="fallido">Pago fallido</option>
+        </select>
+        <button class="btn-mini" type="submit">Filtrar</button>
+      </form>
+      <div class="tabla-scroll">
+        <table class="tabla">
+          <thead><tr><th>Placa</th><th>Zona / calle</th><th class="num">Tiempo</th><th class="num">Monto</th><th>Pagado</th><th>Vence</th><th>Situación</th></tr></thead>
+          <tbody>
+            @for (s of sesiones(); track s.id) {
+              <tr>
+                <td><a [routerLink]="['/recibo', s.id]" class="placa">{{ s.placa }}</a><small>{{ s.recibo }}</small></td>
+                <td>Zona {{ s.zona }}<small>{{ s.calle }}</small></td>
+                <td class="num">{{ duracion(s.minutos) }}</td>
+                <td class="num">{{ dinero(s.monto) }}<small>{{ s.metodo ? metodos[s.metodo] : '' }}</small></td>
+                <td>{{ s.pagado ? (s.pagado | date: 'dd/MM HH:mm') : '—' }}</td>
+                <td>{{ s.vence ? (s.vence | date: 'HH:mm') : '—' }}</td>
+                <td><span class="pastilla" [attr.data-estado]="s.situacion">{{ s.situacion }}</span></td>
+              </tr>
+            } @empty {
+              <tr><td colspan="7">No hay registros con esos filtros.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <form class="filtros" (ngSubmit)="buscarInfracciones()">
+        <input name="qi" [(ngModel)]="filtroI.q" placeholder="Placa o boleta" />
+        <select name="estadoi" [(ngModel)]="filtroI.estado">
+          <option value="">Todas</option><option value="pendiente">Pendientes</option>
+          <option value="pagada">Pagadas</option><option value="anulada">Anuladas</option>
+        </select>
+        <button class="btn-mini" type="submit">Filtrar</button>
+      </form>
+      <div class="tabla-scroll">
+        <table class="tabla">
+          <thead><tr><th>Boleta</th><th>Placa</th><th>Motivo</th><th class="num">Multa</th><th>Agente</th><th>Fecha</th><th>Estado</th><th></th></tr></thead>
+          <tbody>
+            @for (m of infracciones(); track m.id) {
+              <tr>
+                <td><a [routerLink]="['/recibo', m.id]">{{ m.numero }}</a></td>
+                <td class="placa">{{ m.placa }}<small>Zona {{ m.zona }} · {{ m.calle }}</small></td>
+                <td>{{ m.motivo }}@if (m.medida) {<small>{{ m.medida }}</small>}</td>
+                <td class="num">{{ dinero(m.multa) }}</td>
+                <td>{{ m.agente }}</td>
+                <td>{{ m.creado | date: 'dd/MM HH:mm' }}</td>
+                <td><span class="pastilla" [attr.data-estado]="m.estado">{{ m.estado }}</span></td>
+                <td>
+                  @if (m.estado === 'pendiente') {
+                    <button type="button" class="btn-mini" (click)="anular(m)">Anular</button>
+                  }
+                </td>
+              </tr>
+            } @empty {
+              <tr><td colspan="8">No hay infracciones con esos filtros.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+}

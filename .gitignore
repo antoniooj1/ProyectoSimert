@@ -2,7 +2,7 @@
 
 # Compiled output
 /dist
-/server/data.json
+/server/simert.db*
 /tmp
 /out-tsc
 /bazel-out

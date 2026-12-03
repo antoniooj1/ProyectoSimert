@@ -10,16 +10,15 @@ describe('App', () => {
     }).compileComponents();
   });
 
-  it('should create the app', () => {
+  it('crea la aplicación', () => {
     const fixture = TestBed.createComponent(App);
-    const app = fixture.componentInstance;
-    expect(app).toBeTruthy();
+    expect(fixture.componentInstance).toBeTruthy();
   });
 
-  it('should render the City Parking brand', () => {
+  it('muestra la marca SIMERT', () => {
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();
-    const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('.brand')?.textContent).toContain('City Parking');
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('.marca')?.textContent).toContain('SIMERT');
   });
 });

@@ -1,0 +1,232 @@
+@if (activa(); as s) {
+  <section class="activa" [attr.data-estado]="aviso.restanteMs() > 0 ? 'vigente' : 'gracia'" aria-live="polite">
+    <div class="activa-datos">
+      <p class="activa-etiqueta">
+        <app-icono nombre="carro" [tam]="18" />
+        {{ aviso.restanteMs() > 0 ? 'Estacionamiento activo' : 'Tu tiempo venció · estás en tiempo de gracia' }}
+      </p>
+      <p class="activa-reloj">{{ reloj(aviso.restanteMs() > 0 ? aviso.restanteMs() : -aviso.restanteMs()) }}</p>
+      <div class="barra"><span [style.width.%]="progreso()"></span></div>
+      <p><strong class="placa">{{ s.placa }}</strong> · {{ s.calle }} · vence a las {{ s.vence | date: 'HH:mm' }}</p>
+    </div>
+    <div class="activa-acciones">
+      <a class="btn-amarillo" routerLink="/mi-tiempo"><app-icono nombre="mas" [tam]="18" /> Ampliar tiempo</a>
+      <a class="btn-claro" [href]="comoLlegar(s.calle)" target="_blank" rel="noopener"><app-icono nombre="ruta" [tam]="18" /> Cómo llegar a mi carro</a>
+    </div>
+  </section>
+}
+
+<section class="hero">
+  @if (activa() && !otroVehiculo()) {
+    <div class="tarjeta pago-colapsado">
+      <span class="pr-icono"><app-icono nombre="carro" [tam]="24" /></span>
+      <div>
+        <h2>¿Estacionaste otro vehículo?</h2>
+        <p class="sub">Paga para otra placa sin perder de vista tu tiempo actual.</p>
+      </div>
+      <button type="button" class="btn-secundario" (click)="otroVehiculo.set(true)"><app-icono nombre="mas" [tam]="18" /> Pagar otro vehículo</button>
+    </div>
+  } @else {
+  <form class="tarjeta pago" (ngSubmit)="pagar()" novalidate>
+    @if (desdeQr()) {
+      <p class="cinta-qr"><app-icono nombre="pin" [tam]="18" /><span>Estás en <strong>{{ calle() }}</strong> · Zona {{ zona() }}. Solo escribe tu placa y elige el tiempo.</span></p>
+    }
+    <h1>Paga tu estacionamiento en segundos</h1>
+    <p class="sub">Sin descargar nada, sin tarjetas de papel ni kioskos. El agente verifica tu pago con la placa.</p>
+
+    <!-- Paso 1 -->
+    <div class="paso">
+      <span class="paso-num">1</span>
+      <div class="paso-cuerpo">
+        <h2>Tu vehículo</h2>
+        @if (api.misVehiculos().length) {
+          <div class="chips">
+            @for (p of api.misVehiculos(); track p) {
+              <span class="chip-placa" [class.on]="placa() === p">
+                <button type="button" (click)="placa.set(p)">{{ p }}</button>
+                <button type="button" class="quitar" (click)="api.quitarVehiculo(p)" [attr.aria-label]="'Quitar ' + p">
+                  <app-icono nombre="cerrar" [tam]="14" />
+                </button>
+              </span>
+            }
+          </div>
+        }
+        <label class="campo">
+          <span>Placa</span>
+          <input name="placa" [ngModel]="placa()" (ngModelChange)="placa.set($event)" maxlength="9" autocomplete="off"
+            autocapitalize="characters" placeholder="LBC-1234" class="placa-input" [class.valida]="placaValida()" />
+        </label>
+        <label class="check">
+          <input type="checkbox" name="recordar" [(ngModel)]="recordar" />
+          <span>Recordar este vehículo en mi celular</span>
+        </label>
+      </div>
+    </div>
+
+    <!-- Paso 2 -->
+    @if (config(); as c) {
+      <div class="paso">
+        <span class="paso-num">2</span>
+        <div class="paso-cuerpo">
+          <h2>¿Dónde estacionaste?</h2>
+          <div class="segmentos">
+            @for (z of c.zonas; track z.id) {
+              <button type="button" [class.on]="zona() === z.id" (click)="elegirZona(z.id)">
+                <strong>Zona {{ z.id }}</strong>
+                <small>{{ dinero(z.tarifaHora) }}/h · máx. {{ duracion(z.maxMin) }}</small>
+                <small [class.cerrada]="!z.estado.abierta">
+                  {{ z.estado.abierta ? (z.estado.cierra ? 'Cobro hasta las ' + z.estado.cierra : 'Cobro activo') : 'Fuera de horario · gratis' }}
+                </small>
+              </button>
+            }
+          </div>
+
+          @if (sugeridas().length) {
+            <p class="mini-titulo">Calles con más espacios ahora</p>
+            <div class="chips">
+              @for (s of sugeridas(); track s.calle) {
+                <button type="button" class="chip" [class.on]="calle() === s.calle" (click)="calle.set(s.calle)">
+                  {{ s.calle }} <em>{{ s.libres }} libres</em>
+                </button>
+              }
+            </div>
+          }
+
+          <label class="campo">
+            <span>Calle</span>
+            <select name="calle" [ngModel]="calle()" (ngModelChange)="calle.set($event)">
+              <option value="" disabled>Elige la calle</option>
+              @for (n of zonaActual()?.calles ?? []; track n) {
+                <option [value]="n">{{ n }}{{ libresPorCalle().has(n) ? ' · ' + (libresPorCalle().get(n) ?? 0) + ' libres' : '' }}</option>
+              }
+            </select>
+          </label>
+          <label class="campo">
+            <span>Referencia (opcional)</span>
+            <input name="ref" [(ngModel)]="referencia" maxlength="60" placeholder="entre Rocafuerte y 10 de Agosto" />
+          </label>
+        </div>
+      </div>
+
+      <!-- Paso 3 -->
+      <div class="paso">
+        <span class="paso-num">3</span>
+        <div class="paso-cuerpo">
+          <h2>¿Cuánto tiempo?</h2>
+          <div class="tiempos">
+            @for (m of opciones(); track m) {
+              <button type="button" class="tiempo" [class.on]="minutos() === m" (click)="minutos.set(m)">
+                <strong>{{ duracion(m) }}</strong>
+                <small>hasta {{ hasta(m) | date: 'HH:mm' }}</small>
+              </button>
+            }
+          </div>
+          @if (zonaActual(); as z) {
+            <p class="fino">Máximo {{ duracion(z.maxMin) }} en la Zona {{ z.id }}. Luego debes mover el vehículo para que otros puedan estacionar.</p>
+          }
+        </div>
+      </div>
+
+      <div class="resumen">
+        <div>
+          <span>Total</span>
+          <strong>{{ dinero(total()) }}</strong>
+        </div>
+        <div class="resumen-detalle">
+          <span>{{ duracion(minutos()) }} · Zona {{ zona() }}</span>
+          <span>{{ dinero(zonaActual()?.tarifaHora ?? 0) }} la hora · fracciones de {{ c.fraccionMin }} min</span>
+        </div>
+      </div>
+    } @else {
+      <p class="sub cargando">Cargando zonas y tarifas…</p>
+    }
+
+    @if (error()) {
+      <p class="err" role="alert"><app-icono nombre="alerta" [tam]="18" /> {{ error() }}</p>
+    }
+
+    <button class="btn-principal grande" type="submit" [disabled]="enviando() || !config()">
+      {{ enviando() ? 'Abriendo el pago…' : 'Pagar ' + dinero(total()) }}
+      <app-icono nombre="flecha" [tam]="20" />
+    </button>
+    <p class="metodos-pago">Ahorita del Banco de Loja · DeUna · Tarjeta · Transferencia · Efectivo en Puntos SIMERT</p>
+  </form>
+  }
+
+  @if (config(); as c) {
+    <div class="lado">
+      <app-mapa-zonas [zonas]="c.zonas" [seleccionada]="zona()" [libres]="libresPorZona()" [callesLibres]="infoCalles()" [calle]="calle()"
+        (elegir)="elegirZona($event)" (elegirCalle)="tocarCalle($event)" />
+      @if (zonaDisp(); as zd) {
+        <div class="tarjeta disp">
+          <div class="disp-cabecera">
+            <div>
+              <h2>{{ zd.nombre }}</h2>
+              <p class="sub">{{ zonaActual()?.horarioTexto }}</p>
+            </div>
+            <p class="disp-total"><strong>{{ zd.libres }}</strong><span>de {{ zd.espacios }} libres</span></p>
+          </div>
+          <a routerLink="/espacios" class="enlace">Ver todas las calles <app-icono nombre="flecha" [tam]="16" /></a>
+        </div>
+      }
+    </div>
+  }
+</section>
+
+<section class="beneficios">
+  <h2 class="titulo-seccion">Pensado para tu día a día</h2>
+  <div class="tarjetas-beneficio">
+    <article>
+      <app-icono nombre="celular" [tam]="28" />
+      <h3>Paga desde donde estés</h3>
+      <p>Sin buscar dónde venden tarjetas ni llevar sencillo.</p>
+    </article>
+    <article>
+      <app-icono nombre="campana" [tam]="28" />
+      <h3>Te avisamos antes</h3>
+      <p>Una notificación 10 minutos antes de que venza tu tiempo.</p>
+    </article>
+    <article>
+      <app-icono nombre="mas" [tam]="28" />
+      <h3>Amplía sin volver al carro</h3>
+      <p>Suma tiempo desde la reunión, el banco o la consulta médica.</p>
+    </article>
+    <article>
+      <app-icono nombre="mapa" [tam]="28" />
+      <h3>Encuentra espacio</h3>
+      <p>Mira qué calles tienen lugares libres antes de dar vueltas.</p>
+    </article>
+  </div>
+</section>
+
+@if (config(); as c) {
+  <section class="reglas">
+    <details class="tarjeta">
+      <summary>Horarios y reglas del SIMERT</summary>
+      @for (z of c.zonas; track z.id) {
+        <p><strong>{{ z.nombre }}:</strong> {{ z.horarioTexto }} · {{ dinero(z.tarifaHora) }} la hora · máximo {{ duracion(z.maxMin) }}. Límites: {{ z.limites }}.</p>
+      }
+      <p>Se paga por fracciones de {{ c.fraccionMin }} minutos. Tienes {{ c.graciaMin }} minutos de gracia al vencer.</p>
+      <p><strong>Rotación:</strong> al cumplir el tiempo máximo debes retirar el vehículo. La misma placa podrá volver a pagar en esa zona {{ c.rotacionMin }} minutos después. Así nadie ocupa un espacio todo el día y siempre hay lugar para estacionar.</p>
+    </details>
+    <details class="tarjeta">
+      <summary>Sanciones vigentes</summary>
+      <table class="tabla compacta">
+        <thead><tr><th>Motivo</th><th class="num">% SBU</th><th class="num">Multa</th></tr></thead>
+        <tbody>
+          @for (s of c.sanciones; track s.codigo) {
+            <tr><td>{{ s.motivo }}@if (s.medida) {<small>{{ s.medida }}</small>}</td><td class="num">{{ s.porcentaje }}%</td><td class="num">{{ dinero(s.multa) }}</td></tr>
+          }
+        </tbody>
+      </table>
+      <p class="fino">Calculadas con el salario básico de {{ dinero(c.sbu) }}.</p>
+    </details>
+  </section>
+}
+
+<nav class="accesos-movil" aria-label="Más opciones">
+  <a routerLink="/proyecto"><app-icono nombre="edificio" [tam]="20" /> Conoce el proyecto</a>
+  <a routerLink="/punto"><app-icono nombre="dinero" [tam]="20" /> Punto SIMERT</a>
+  <a routerLink="/agente"><app-icono nombre="escudo" [tam]="20" /> Agentes</a>
+  <a routerLink="/municipio"><app-icono nombre="grafico" [tam]="20" /> Panel municipal</a>
+</nav>
