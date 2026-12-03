@@ -17,9 +17,19 @@
 }
 
 <section class="hero">
+  @if (activa() && !otroVehiculo()) {
+    <div class="tarjeta pago-colapsado">
+      <span class="pr-icono"><app-icono nombre="carro" [tam]="24" /></span>
+      <div>
+        <h2>¿Estacionaste otro vehículo?</h2>
+        <p class="sub">Paga para otra placa sin perder de vista tu tiempo actual.</p>
+      </div>
+      <button type="button" class="btn-secundario" (click)="otroVehiculo.set(true)"><app-icono nombre="mas" [tam]="18" /> Pagar otro vehículo</button>
+    </div>
+  } @else {
   <form class="tarjeta pago" (ngSubmit)="pagar()" novalidate>
     @if (desdeQr()) {
-      <p class="cinta-qr"><app-icono nombre="pin" [tam]="18" /> Estás en <strong>{{ calle() }}</strong> · Zona {{ zona() }}. Solo escribe tu placa y elige el tiempo.</p>
+      <p class="cinta-qr"><app-icono nombre="pin" [tam]="18" /><span>Estás en <strong>{{ calle() }}</strong> · Zona {{ zona() }}. Solo escribe tu placa y elige el tiempo.</span></p>
     }
     <h1>Paga tu estacionamiento en segundos</h1>
     <p class="sub">Sin descargar nada, sin tarjetas de papel ni kioskos. El agente verifica tu pago con la placa.</p>
@@ -139,8 +149,9 @@
       {{ enviando() ? 'Abriendo el pago…' : 'Pagar ' + dinero(total()) }}
       <app-icono nombre="flecha" [tam]="20" />
     </button>
-    <p class="metodos-pago">Ahorita del Banco de Loja · DeUna · Tarjeta · Transferencia</p>
+    <p class="metodos-pago">Ahorita del Banco de Loja · DeUna · Tarjeta · Transferencia · Efectivo en Puntos SIMERT</p>
   </form>
+  }
 
   @if (config(); as c) {
     <div class="lado">
@@ -211,3 +222,10 @@
     </details>
   </section>
 }
+
+<nav class="accesos-movil" aria-label="Más opciones">
+  <a routerLink="/proyecto"><app-icono nombre="edificio" [tam]="20" /> Conoce el proyecto</a>
+  <a routerLink="/punto"><app-icono nombre="dinero" [tam]="20" /> Punto SIMERT</a>
+  <a routerLink="/agente"><app-icono nombre="escudo" [tam]="20" /> Agentes</a>
+  <a routerLink="/municipio"><app-icono nombre="grafico" [tam]="20" /> Panel municipal</a>
+</nav>

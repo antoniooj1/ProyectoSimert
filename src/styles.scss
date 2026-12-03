@@ -58,7 +58,7 @@ code { background: #eef1f6; padding: 0.1em 0.4em; border-radius: 6px; font-size:
 .nav-roles a { color: #c5d3ee; font-size: 0.88rem; }
 .nav-escritorio a:hover, .nav-roles a:hover { background: rgba(255, 255, 255, 0.1); }
 .nav-escritorio a.activo, .nav-roles a.activo { background: var(--amarillo); color: var(--azul); }
-.cinta-demo { margin: 0; padding: 0.4rem 1rem; text-align: center; font-size: 0.82rem; font-weight: 600; background: var(--amarillo-claro); color: var(--aviso); }
+.cinta-demo { margin: 0; padding: 0.3rem 1rem; text-align: center; font-size: 0.78rem; font-weight: 600; background: var(--amarillo-claro); color: var(--aviso); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .aviso-global {
   position: sticky; top: 76px; z-index: 900; display: flex; align-items: center; gap: 0.7rem;
   margin: 0.8rem auto 0; width: min(1240px, calc(100% - 32px)); padding: 0.8rem 1rem;
@@ -367,6 +367,7 @@ details[open] summary { margin-bottom: 0.7rem; }
 .pr-lista li { display: flex; gap: 0.5rem; }
 
 /* ================= QR, Punto SIMERT y letreros ================= */
+.cinta-qr span { flex: 1; }
 .cinta-qr { display: flex; gap: 0.5rem; align-items: center; margin: 0 0 1rem; padding: 0.7rem 0.9rem; border-radius: 12px; background: var(--ok-fondo); color: var(--ok); font-weight: 600; }
 .kpis-punto { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .exito-punto { text-align: center; border-top: 8px solid var(--ok); }
@@ -389,6 +390,15 @@ details[open] summary { margin-bottom: 0.7rem; }
 .letrero-reglas { font-size: 0.85rem; font-weight: 600; background: var(--amarillo-claro); padding: 0.3rem 0.6rem; border-radius: 8px; }
 .letrero-url { font-size: 0.7rem; color: var(--suave); word-break: break-all; }
 
+.pago-colapsado { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.4rem 1rem; align-items: center; }
+.pago-colapsado .pr-icono { margin: 0; }
+.pago-colapsado h2 { margin: 0; }
+.pago-colapsado .btn-secundario { grid-column: 1 / -1; }
+.vacio { text-align: center; padding-block: 2rem; }
+.vacio-icono { display: inline-grid; place-items: center; width: 72px; height: 72px; border-radius: 50%; background: var(--azul-claro); color: var(--azul); margin-bottom: 0.8rem; }
+.vacio .sub { max-width: 42ch; margin-inline: auto; }
+.accesos-movil { display: none; }
+
 @keyframes entrar { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
 
 /* ================= Celular ================= */
@@ -398,7 +408,9 @@ details[open] summary { margin-bottom: 0.7rem; }
   .nav-roles a { padding: 0.45rem 0.6rem; font-size: 0.8rem; }
   .marca strong { font-size: 1rem; }
   .pagina { padding-bottom: calc(var(--tabbar) + 32px + env(safe-area-inset-bottom)); }
-  .pie { padding-bottom: calc(var(--tabbar) + 24px + env(safe-area-inset-bottom)); }
+  .pie { display: none; }
+  .accesos-movil { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin-top: 2rem; }
+  .accesos-movil a { display: flex; align-items: center; gap: 0.5rem; padding: 0.85rem; background: var(--papel); border: 1px solid var(--linea); border-radius: 14px; text-decoration: none; font-weight: 700; font-size: 0.88rem; color: var(--azul); }
   .aviso-global { top: 70px; }
   .tabbar {
     display: grid; grid-template-columns: repeat(4, 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 1000;

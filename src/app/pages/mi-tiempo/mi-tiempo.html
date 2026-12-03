@@ -21,6 +21,15 @@
     <p class="err" role="alert">{{ error() }}</p>
   }
 
+  @if (!vehiculo() && !cargando()) {
+    <div class="tarjeta vacio">
+      <span class="vacio-icono"><app-icono nombre="reloj" [tam]="34" /></span>
+      <h2>Tu tiempo, siempre a la mano</h2>
+      <p class="sub">Escribe tu placa para ver cuánto te queda, ampliarlo sin volver al carro y recibir un aviso 10 minutos antes de que venza.</p>
+      <a class="enlace" routerLink="/">¿Aún no pagas? Paga aquí <app-icono nombre="flecha" [tam]="16" /></a>
+    </div>
+  }
+
   @if (vehiculo(); as v) {
     @if (v.sesion; as s) {
       <article class="tarjeta contador" [attr.data-estado]="restanteMs() > 0 ? 'vigente' : enGracia() ? 'gracia' : 'vencido'">

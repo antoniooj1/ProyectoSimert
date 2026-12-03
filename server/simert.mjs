@@ -68,7 +68,10 @@ export class Simert {
       /* ya existe */
     }
     this.ahora = ahora;
-    if (semilla && this.contar('sesiones') === 0) this.sembrar();
+    if (semilla && this.contar('sesiones') === 0) {
+      this.sembrar();
+      if (DEMO_HORARIO) this.sembrarDia();
+    }
   }
 
   contar(tabla) {
@@ -249,7 +252,7 @@ export class Simert {
         const espacios = ESPACIOS_POR_CALLE[nombre] ?? 25;
         const pagados = conteo.get(nombre) ?? 0;
         const simulados = DEMO_HORARIO && ez.abierta ? Math.round(espacios * (0.35 + 0.6 * azar(`${nombre}-${franja}`))) : 0;
-        const ocupados = Math.min(espacios, pagados + simulados);
+        const ocupados = Math.min(espacios, Math.max(pagados, simulados));
         return { calle: nombre, espacios, ocupados, libres: espacios - ocupados };
       });
       const espacios = calles.reduce((a, c) => a + c.espacios, 0);
@@ -458,6 +461,68 @@ export class Simert {
     return `${base}${String(n + 1).padStart(4, '0')}`;
   }
 
+  /**
+   * Modo demo: simula un día de operación desde las 08:00 (pagos, métodos de pago e infracciones)
+   * para que el panel municipal muestre cifras realistas. Todo queda marcado como demostración.
+   */
+  sembrarDia() {
+    const now = this.ahora();
+    const r = generador(20261203);
+    let desde = new Date(inicioDelDia(now).getTime() + 8 * 3600000);
+    if (desde > now - 2 * 3600000) desde = new Date(now.getTime() - 6 * 3600000);
+    const fechaNum = new Date(now.getTime() - 5 * 3600000).toISOString().slice(0, 10).replace(/-/g, '');
+    let nSes = this.contar('sesiones');
+    let nInf = this.contar('infracciones');
+    const insS = this.db.prepare(
+      `INSERT INTO sesiones (id, recibo, placa, zona, calle, minutos, monto, estado, metodo, extension_de, inicio, vence, creado, pagado, vendedor)
+       VALUES (?, ?, ?, ?, ?, ?, ?, 'pagado', ?, NULL, ?, ?, ?, ?, ?)`
+    );
+    const insI = this.db.prepare(
+      `INSERT INTO infracciones (id, numero, placa, zona, calle, codigo, motivo, multa, medida, minutos_retraso, agente, observacion, estado, metodo, creado, pagado)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?)`
+    );
+    const puntos = ['Punto Plaza San Sebastián', 'Tienda Don Lucho', 'Punto Mercado Centro Comercial', 'Bazar La Esquina'];
+    this.db.exec('BEGIN');
+    try {
+      for (let t = desde.getTime(); t < now.getTime(); t += 60000) {
+        const h = (new Date(t).getUTCHours() + 24 - 5) % 24;
+        const pico = h >= 10 && h < 13 ? 1.5 : h >= 15 && h < 18 ? 1.3 : h >= 13 && h < 15 ? 0.8 : 1;
+        const porMinuto = 2.6 * pico; // unas 160 transacciones por hora en la ciudad
+        let k = Math.floor(porMinuto) + (r() < porMinuto % 1 ? 1 : 0);
+        while (k-- > 0) {
+          const z = r() < 0.82 ? ZONAS[0] : ZONAS[1];
+          const minutos = elegir(r, z.id === 'A' ? [[30, 3], [45, 2], [60, 4], [90, 2], [120, 1]] : [[60, 3], [120, 3], [180, 2]]);
+          const metodo = elegir(r, [['ahorita', 45], ['efectivo', 24], ['deuna', 16], ['tarjeta', 10], ['transferencia', 5]]);
+          const pagado = new Date(t + Math.floor(r() * 60000));
+          const calle = z.calles[Math.floor(r() * z.calles.length)];
+          nSes += 1;
+          insS.run(
+            id('S'), `SIM-${fechaNum}-${String(nSes).padStart(4, '0')}`, placaAzar(r), z.id, calle, minutos,
+            cotizar(minutos, z.tarifaHora), metodo, iso(pagado), iso(new Date(pagado.getTime() + minutos * 60000)),
+            iso(pagado), iso(pagado), metodo === 'efectivo' ? puntos[Math.floor(r() * puntos.length)] : null
+          );
+          if (r() < 0.035 && pagado < now - 90 * 60000) {
+            const s = elegir(r, [[SANCIONES[2], 5], [SANCIONES[3], 3], [SANCIONES[4], 2], [SANCIONES[0], 3], [SANCIONES[5], 1]]);
+            const creado = new Date(pagado.getTime() + (minutos + (s.desde ?? 30) + 5) * 60000);
+            if (creado > now) continue;
+            const pagada = r() < 0.45;
+            nInf += 1;
+            insI.run(
+              id('M'), `INF-${fechaNum}-${String(nInf).padStart(4, '0')}`, placaAzar(r), z.id, calle, s.codigo, s.motivo,
+              s.multa, s.medida, s.desde ?? null, `Agente ${String(1 + Math.floor(r() * 20)).padStart(2, '0')}`,
+              pagada ? 'pagada' : 'pendiente', pagada ? 'ahorita' : null, iso(creado),
+              pagada ? iso(new Date(Math.min(now.getTime(), creado.getTime() + 40 * 60000))) : null
+            );
+          }
+        }
+      }
+      this.db.exec('COMMIT');
+    } catch (e) {
+      this.db.exec('ROLLBACK');
+      throw e;
+    }
+  }
+
   /** Datos de ejemplo para que la demo no arranque vacía. */
   sembrar() {
     const real = this.ahora;
@@ -523,6 +588,29 @@ function azar(texto) {
   let h = 2166136261;
   for (const c of texto) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
   return ((h >>> 0) % 1000) / 1000;
+}
+
+const LETRAS = 'ABCDEFGHJKLMNPRSTUVWXYZ';
+
+function placaAzar(r) {
+  const l = () => LETRAS[Math.floor(r() * LETRAS.length)];
+  return `L${l()}${l()}-${String(Math.floor(r() * 9000) + 1000)}`;
+}
+
+/** Generador pseudoaleatorio con semilla, para que la demo sea igual cada vez. */
+function generador(semilla) {
+  let x = semilla >>> 0;
+  return () => {
+    x = (x * 1664525 + 1013904223) >>> 0;
+    return x / 4294967296;
+  };
+}
+
+function elegir(r, pares) {
+  const t = r() * pares.reduce((a, [, p]) => a + p, 0);
+  let acc = 0;
+  for (const [v, p] of pares) if ((acc += p) >= t) return v;
+  return pares[pares.length - 1][0];
 }
 
 function situacion(s, now) {

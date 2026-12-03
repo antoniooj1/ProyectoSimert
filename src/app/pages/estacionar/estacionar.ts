@@ -22,6 +22,7 @@ export class Estacionar implements OnInit, OnDestroy {
   private readonly ruta = inject(ActivatedRoute);
   /** Llegó escaneando el QR del letrero de la cuadra: zona y calle ya vienen puestas. */
   readonly desdeQr = signal(false);
+  readonly otroVehiculo = signal(false);
 
   readonly config = toSignal(this.api.config());
   readonly disponibilidad = signal<Disponibilidad | null>(null);
