@@ -4,7 +4,7 @@ import {
 import * as L from 'leaflet';
 import { Zona } from '../models/simert';
 
-/** Mapa base limpio (CARTO Voyager sobre OpenStreetMap) con las zonas SIMERT y sus espacios libres. */
+/** Mapa de OpenStreetMap con colores suavizados, las zonas SIMERT y sus espacios libres. */
 @Component({
   selector: 'app-mapa-zonas',
   template: `<div class="mapa-marco">
@@ -42,10 +42,10 @@ export class MapaZonas implements AfterViewInit, OnDestroy {
     }).setView([-3.995, -79.203], 14);
     this.mapa.attributionControl.setPrefix(false);
     L.control.zoom({ position: 'bottomright' }).addTo(this.mapa);
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-      subdomains: 'abcd',
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
-      attribution: '© OpenStreetMap · © CARTO'
+      className: 'mapa-base',
+      attribution: '© colaboradores de OpenStreetMap'
     }).addTo(this.mapa);
     this.dibujar(this.zonas(), this.seleccionada(), this.libres());
   }

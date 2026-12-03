@@ -191,6 +191,7 @@ button:disabled { opacity: 0.6; cursor: wait; }
 .lado { display: grid; gap: 1rem; }
 .mapa-marco { position: relative; border-radius: 22px; overflow: hidden; box-shadow: var(--sombra); border: 1px solid var(--linea); background: #eef1f5; }
 .mapa { height: clamp(280px, 46vh, 460px); z-index: 0; }
+.mapa .mapa-base { filter: saturate(0.3) brightness(1.06) contrast(0.92); }
 .mapa-nota { font-size: 0.76rem; color: var(--suave); margin: 0.4rem 0 0 0.2rem; }
 .mapa-leyenda { position: absolute; top: 12px; left: 12px; z-index: 500; display: flex; gap: 6px; }
 .mapa-leyenda button {
