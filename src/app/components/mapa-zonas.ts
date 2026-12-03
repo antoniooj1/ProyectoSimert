@@ -148,7 +148,12 @@ export class MapaZonas implements AfterViewInit, OnDestroy {
     const zonaSel = zonas.find((z) => z.id === sel);
     if (zonaSel && this.zonaEnfocada !== sel) {
       this.zonaEnfocada = sel;
-      mapa.flyToBounds(L.latLngBounds(zonaSel.poligono), { padding: [30, 30], maxZoom: 17, duration: 0.6 });
+      mapa.flyToBounds(L.latLngBounds(zonaSel.poligono), {
+        paddingTopLeft: [24, 70],
+        paddingBottomRight: [48, 48],
+        maxZoom: 17,
+        duration: 0.6
+      });
     }
   }
 }
