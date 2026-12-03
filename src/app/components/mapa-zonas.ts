@@ -26,7 +26,7 @@ function decodificar(cadena: string): L.LatLngTuple[] {
 /** Mapa base propio (OpenStreetMap simplificado): calles, río y parques de Loja. */
 /** Factor de grosor de las líneas según el zoom (más finas al alejarse). */
 function grosor(zoom: number): number {
-  return Math.min(1.35, Math.max(0.4, Math.pow(2, (zoom - 16.5) * 0.75)));
+  return Math.min(1.35, Math.max(0.5, Math.pow(2, (zoom - 16.3) * 0.55)));
 }
 
 const CAPA_BASE = {
@@ -153,10 +153,10 @@ export class MapaZonas implements AfterViewInit, OnDestroy {
       // Contorno discreto de la zona
       const contorno = L.polygon(z.poligono, {
         color: '#0b2a5b',
-        weight: activa ? 2 : 1.5,
-        opacity: activa ? 0.35 : 0.18,
+        weight: 1,
+        opacity: activa ? 0.2 : 0.1,
         fillColor: '#1d4ed8',
-        fillOpacity: activa ? 0.06 : 0.03,
+        fillOpacity: activa ? 0.07 : 0.03,
         interactive: false
       }).addTo(mapa);
       this.capas.push(contorno);
@@ -201,8 +201,8 @@ export class MapaZonas implements AfterViewInit, OnDestroy {
     if (zonaSel && this.zonaEnfocada !== sel) {
       this.zonaEnfocada = sel;
       mapa.flyToBounds(L.latLngBounds(zonaSel.poligono), {
-        paddingTopLeft: [12, 54],
-        paddingBottomRight: [44, 40],
+        paddingTopLeft: [8, 50],
+        paddingBottomRight: [40, 36],
         maxZoom: 17,
         duration: 0.6
       });
