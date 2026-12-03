@@ -15,6 +15,7 @@
           @for (m of metodos; track m[0]) {
             <label class="opcion" [class.on]="metodo() === m[0]">
               <input type="radio" name="metodo" [value]="m[0]" [checked]="metodo() === m[0]" (change)="metodo.set(m[0])" />
+              <app-icono [nombre]="iconos[m[0]]" />
               <span>{{ m[1] }}</span>
             </label>
           }
@@ -24,7 +25,8 @@
       @if (error()) {
         <p class="err" role="alert">{{ error() }}</p>
       }
-      <button class="btn-principal" type="button" (click)="confirmar()" [disabled]="procesando()">
+      <p class="seguro"><app-icono nombre="escudo" [tam]="16" /> Pago protegido. El Municipio nunca guarda los datos de tu tarjeta.</p>
+      <button class="btn-principal grande" type="button" (click)="confirmar()" [disabled]="procesando()">
         {{ procesando() ? 'Procesando…' : 'Pagar ' + dinero(o.monto) }}
       </button>
       <button class="btn-secundario" type="button" (click)="cancelar()" [disabled]="procesando()">Cancelar</button>

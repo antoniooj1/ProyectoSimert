@@ -40,6 +40,7 @@ export interface Config {
   maxMin: number;
   graciaMin: number;
   modoPago: string;
+  demo: boolean;
   sanciones: Sancion[];
   zonas: Zona[];
 }
@@ -123,4 +124,26 @@ export interface Resumen {
   montoPendiente: number;
   zonas: { id: string; nombre: string; estado: EstadoZona; activos: number; recaudado: number }[];
   porHora: { hora: number; tiempo: number; multas: number }[];
+}
+
+export interface CalleDisponible {
+  calle: string;
+  espacios: number;
+  ocupados: number;
+  libres: number;
+}
+
+export interface ZonaDisponible {
+  id: string;
+  nombre: string;
+  estado: EstadoZona;
+  espacios: number;
+  libres: number;
+  calles: CalleDisponible[];
+}
+
+export interface Disponibilidad {
+  actualizado: string;
+  simulado: boolean;
+  zonas: ZonaDisponible[];
 }

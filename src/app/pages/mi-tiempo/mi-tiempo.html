@@ -1,5 +1,14 @@
 <section class="angosto">
   <h1>Mi tiempo</h1>
+  @if (api.misVehiculos().length) {
+    <div class="chips">
+      @for (p of api.misVehiculos(); track p) {
+        <button type="button" class="chip placa" [class.on]="placa === p" (click)="elegir(p)">
+          <app-icono nombre="carro" [tam]="16" /> {{ p }}
+        </button>
+      }
+    </div>
+  }
   <form class="buscador" (ngSubmit)="buscar()">
     <label class="campo">
       <span>Placa</span>
@@ -41,7 +50,27 @@
         } @else if (restanteMs() > 0) {
           <p class="fino">Ya usaste las 3 horas continuas permitidas en este espacio.</p>
         }
-        <a class="enlace" [routerLink]="['/recibo', s.id]">Ver comprobante</a>
+        <div class="acciones-contador">
+          <a class="btn-secundario" [href]="comoLlegar(s.calle)" target="_blank" rel="noopener">
+            <app-icono nombre="ruta" [tam]="18" /> Cómo llegar a mi carro
+          </a>
+          <a class="btn-secundario" [routerLink]="['/recibo', s.id]"><app-icono nombre="qr" [tam]="18" /> Comprobante</a>
+        </div>
+        @if (restanteMs() > 0) {
+          @switch (aviso.permiso()) {
+            @case ('granted') {
+              <p class="aviso-ok"><app-icono nombre="campana" [tam]="18" /> Te avisaremos 10 minutos antes de que venza.</p>
+            }
+            @case ('default') {
+              <button type="button" class="btn-aviso" (click)="aviso.pedirPermiso()">
+                <app-icono nombre="campana" [tam]="18" /> Avisarme 10 minutos antes
+              </button>
+            }
+            @default {
+              <p class="fino">Mantén esta página abierta: te mostraremos un aviso 10 minutos antes de que venza.</p>
+            }
+          }
+        }
       </article>
     } @else {
       <div class="tarjeta">

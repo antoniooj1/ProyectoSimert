@@ -3,17 +3,20 @@ import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { Icono } from '../../components/icono';
 import { Vehiculo } from '../../models/simert';
 import { ApiService, mensajeError } from '../../services/api.service';
-import { ETIQUETA_ESTADO, dinero, duracion, normalizarPlaca, reloj } from '../../util';
+import { AvisoService } from '../../services/aviso.service';
+import { ETIQUETA_ESTADO, comoLlegar, dinero, duracion, normalizarPlaca, reloj } from '../../util';
 
 @Component({
   selector: 'app-mi-tiempo',
-  imports: [FormsModule, RouterLink, DatePipe],
+  imports: [FormsModule, RouterLink, DatePipe, Icono],
   templateUrl: './mi-tiempo.html'
 })
 export class MiTiempo implements OnInit, OnDestroy {
-  private readonly api = inject(ApiService);
+  readonly api = inject(ApiService);
+  readonly aviso = inject(AvisoService);
   private readonly router = inject(Router);
 
   readonly config = toSignal(this.api.config());
@@ -53,6 +56,7 @@ export class MiTiempo implements OnInit, OnDestroy {
   readonly dinero = dinero;
   readonly duracion = duracion;
   readonly etiquetas = ETIQUETA_ESTADO;
+  readonly comoLlegar = comoLlegar;
 
   ngOnInit(): void {
     if (normalizarPlaca(this.placa)) this.buscar();
@@ -75,12 +79,18 @@ export class MiTiempo implements OnInit, OnDestroy {
       next: (v) => {
         this.vehiculo.set(v);
         this.cargando.set(false);
+        if ((v.estado === 'vigente' || v.estado === 'gracia') && v.sesion) this.aviso.seguir(v.sesion);
       },
       error: (e) => {
         this.cargando.set(false);
         this.error.set(mensajeError(e));
       }
     });
+  }
+
+  elegir(placa: string): void {
+    this.placa = placa;
+    this.buscar();
   }
 
   ampliar(minutos: number): void {

@@ -25,6 +25,17 @@ export function normalizarPlaca(valor: string): string | null {
   return null;
 }
 
+/** Enlace de Google Maps para volver al vehículo. */
+export function comoLlegar(calle: string): string {
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${calle}, Loja, Ecuador`)}`;
+}
+
+/** Color según el porcentaje de espacios libres. */
+export function nivelLibres(libres: number, espacios: number): 'alto' | 'medio' | 'bajo' {
+  const r = espacios ? libres / espacios : 0;
+  return r >= 0.4 ? 'alto' : r >= 0.15 ? 'medio' : 'bajo';
+}
+
 export const ETIQUETA_ESTADO: Record<EstadoVehiculo, string> = {
   vigente: 'Tiempo vigente',
   gracia: 'En tiempo de gracia',

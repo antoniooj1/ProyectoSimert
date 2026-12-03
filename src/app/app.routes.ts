@@ -3,6 +3,8 @@ import { Routes } from '@angular/router';
 export const routes: Routes = [
   { path: '', title: 'SIMERT Loja · Pagar', loadComponent: () => import('./pages/estacionar/estacionar').then((m) => m.Estacionar) },
   { path: 'mi-tiempo', title: 'SIMERT Loja · Mi tiempo', loadComponent: () => import('./pages/mi-tiempo/mi-tiempo').then((m) => m.MiTiempo) },
+  { path: 'espacios', title: 'SIMERT Loja · Espacios libres', loadComponent: () => import('./pages/espacios/espacios').then((m) => m.Espacios) },
+  { path: 'proyecto', title: 'SIMERT Loja · El proyecto', loadComponent: () => import('./pages/proyecto/proyecto').then((m) => m.Proyecto) },
   { path: 'multas', title: 'SIMERT Loja · Multas', loadComponent: () => import('./pages/multas/multas').then((m) => m.Multas) },
   { path: 'pago/:ref', title: 'SIMERT Loja · Pago', loadComponent: () => import('./pages/pago/pago').then((m) => m.Pago) },
   { path: 'recibo/:id', title: 'SIMERT Loja · Comprobante', loadComponent: () => import('./pages/recibo/recibo').then((m) => m.Recibo) },

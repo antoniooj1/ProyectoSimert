@@ -1,0 +1,85 @@
+<section class="pr-hero">
+  <div class="pr-hero-texto">
+    <p class="pr-sello">Propuesta para el GAD Municipal de Loja</p>
+    <h1>SIMERT digital: estacionar en Loja sin papel, sin filas y sin multas por olvido</h1>
+    <p class="pr-lead">Una sola plataforma para que el conductor pague desde su celular, el agente controle con la placa y el Municipio vea la recaudación y la ocupación en tiempo real.</p>
+    <div class="pr-botones">
+      <a class="btn-amarillo" routerLink="/">Probar la app <app-icono nombre="flecha" [tam]="18" /></a>
+      <a class="btn-claro" routerLink="/municipio">Ver panel municipal</a>
+    </div>
+  </div>
+
+  <div class="telefono" aria-hidden="true">
+    <div class="tel-pantalla">
+      <div class="tel-barra"><span>SIMERT</span><span>Loja</span></div>
+      <p class="tel-etiqueta">Estacionamiento activo</p>
+      <p class="tel-reloj">00:47:12</p>
+      <div class="tel-progreso"><span></span></div>
+      <p class="tel-placa">LBC-1234</p>
+      <p class="tel-calle">Bolívar y Rocafuerte · Zona A</p>
+      <div class="tel-boton">+ Ampliar tiempo</div>
+      <div class="tel-aviso"><app-icono nombre="campana" [tam]="14" /> Te avisaremos 10 min antes</div>
+    </div>
+  </div>
+</section>
+
+<section class="pr-bloque">
+  <h2 class="titulo-seccion">El problema hoy</h2>
+  <div class="pr-problemas">
+    @for (p of problemas; track p.titulo) {
+      <article class="tarjeta">
+        <span class="pr-icono rojo"><app-icono [nombre]="p.icono" [tam]="24" /></span>
+        <h3>{{ p.titulo }}</h3>
+        <p>{{ p.texto }}</p>
+      </article>
+    }
+  </div>
+</section>
+
+<section class="pr-bloque">
+  <h2 class="titulo-seccion">La solución: una app para los tres actores</h2>
+  <div class="pr-actores">
+    @for (a of actores; track a.titulo) {
+      <article class="tarjeta pr-actor">
+        <span class="pr-icono"><app-icono [nombre]="a.icono" [tam]="26" /></span>
+        <h3>{{ a.titulo }}</h3>
+        <ul>
+          @for (punto of a.puntos; track punto) {
+            <li><app-icono nombre="check" [tam]="16" /> {{ punto }}</li>
+          }
+        </ul>
+        <a class="btn-secundario" [routerLink]="a.ruta">{{ a.boton }}</a>
+      </article>
+    }
+  </div>
+</section>
+
+<section class="pr-bloque pr-flujo">
+  <h2 class="titulo-seccion">Cómo funciona en la calle</h2>
+  <ol>
+    <li><strong>Estaciona</strong><span>en una calle de la zona tarifada.</span></li>
+    <li><strong>Paga en la app</strong><span>con la placa, la calle y el tiempo.</span></li>
+    <li><strong>El agente verifica</strong><span>escribiendo la placa: ve el pago al instante.</span></li>
+    <li><strong>El Municipio ve todo</strong><span>recaudación, ocupación e infracciones en vivo.</span></li>
+  </ol>
+</section>
+
+<section class="pr-bloque pr-dos">
+  <div>
+    <h2 class="titulo-seccion">Implementación por fases</h2>
+    <ol class="pr-fases">
+      @for (f of fases; track f.titulo; let i = $index) {
+        <li><span>Fase {{ i + 1 }}</span><strong>{{ f.titulo }}</strong><p>{{ f.texto }}</p></li>
+      }
+    </ol>
+  </div>
+  <div class="tarjeta">
+    <h2>Qué se necesita del Municipio</h2>
+    <ul class="pr-lista">
+      @for (r of requisitos; track r) {
+        <li><app-icono nombre="check" [tam]="18" /> {{ r }}</li>
+      }
+    </ul>
+    <p class="fino">La plataforma respeta las zonas, horarios, tiempo máximo y sanciones vigentes del SIMERT. No cambia la ordenanza: digitaliza el servicio.</p>
+  </div>
+</section>

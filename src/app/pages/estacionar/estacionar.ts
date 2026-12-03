@@ -1,29 +1,48 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { DatePipe } from '@angular/common';
+import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { Icono } from '../../components/icono';
 import { MapaZonas } from '../../components/mapa-zonas';
+import { Disponibilidad } from '../../models/simert';
 import { ApiService, mensajeError } from '../../services/api.service';
-import { dinero, duracion, normalizarPlaca } from '../../util';
+import { AvisoService } from '../../services/aviso.service';
+import { comoLlegar, dinero, duracion, normalizarPlaca, reloj } from '../../util';
 
 @Component({
   selector: 'app-estacionar',
-  imports: [FormsModule, RouterLink, MapaZonas],
+  imports: [FormsModule, RouterLink, DatePipe, MapaZonas, Icono],
   templateUrl: './estacionar.html'
 })
-export class Estacionar {
-  private readonly api = inject(ApiService);
+export class Estacionar implements OnInit, OnDestroy {
+  readonly api = inject(ApiService);
+  readonly aviso = inject(AvisoService);
   private readonly router = inject(Router);
 
   readonly config = toSignal(this.api.config());
-  placa = this.api.ultimaPlaca();
-  calle = '';
+  readonly disponibilidad = signal<Disponibilidad | null>(null);
+
+  readonly placa = signal(this.api.ultimaPlaca());
+  recordar = true;
   readonly zona = signal('A');
+  readonly calle = signal('');
+  referencia = '';
   readonly minutos = signal(60);
   readonly enviando = signal(false);
   readonly error = signal('');
+  private refresco = 0;
 
   readonly zonaActual = computed(() => this.config()?.zonas.find((z) => z.id === this.zona()));
+  readonly zonaDisp = computed(() => this.disponibilidad()?.zonas.find((z) => z.id === this.zona()));
+  readonly libresPorCalle = computed(() => {
+    const mapa = new Map<string, number>();
+    for (const c of this.zonaDisp()?.calles ?? []) mapa.set(c.calle, c.libres);
+    return mapa;
+  });
+  readonly sugeridas = computed(() =>
+    [...(this.zonaDisp()?.calles ?? [])].sort((a, b) => b.libres - a.libres).slice(0, 4)
+  );
   readonly opciones = computed(() => {
     const c = this.config();
     if (!c) return [];
@@ -33,29 +52,68 @@ export class Estacionar {
     const c = this.config();
     return c ? Math.ceil(this.minutos() / c.bloqueMin) * c.tarifa30 : 0;
   });
+  readonly placaValida = computed(() => normalizarPlaca(this.placa()) !== null);
+  readonly activa = computed(() => {
+    const s = this.aviso.activa();
+    const g = (this.config()?.graciaMin ?? 15) * 60000;
+    return s && this.aviso.restanteMs() > -g ? s : null;
+  });
+  readonly progreso = computed(() => {
+    const s = this.activa();
+    if (!s?.inicio || !s.vence) return 0;
+    const total = Date.parse(s.vence) - Date.parse(s.inicio);
+    return Math.max(0, Math.min(100, (this.aviso.restanteMs() / total) * 100));
+  });
 
   readonly dinero = dinero;
   readonly duracion = duracion;
+  readonly reloj = reloj;
+  readonly comoLlegar = comoLlegar;
+
+  ngOnInit(): void {
+    this.cargarDisponibilidad();
+    this.refresco = window.setInterval(() => this.cargarDisponibilidad(), 60000);
+  }
+
+  ngOnDestroy(): void {
+    clearInterval(this.refresco);
+  }
+
+  hasta(min: number): Date {
+    return new Date(this.aviso.ahora() + min * 60000);
+  }
+
+  elegirZona(id: string): void {
+    this.zona.set(id);
+    this.calle.set('');
+  }
 
   pagar(): void {
     this.error.set('');
-    const placa = normalizarPlaca(this.placa);
+    const placa = normalizarPlaca(this.placa());
     if (!placa) {
       this.error.set('Escribe una placa válida, por ejemplo LBC-1234 (moto: AB-123C).');
       return;
     }
-    if (this.calle.trim().length < 2) {
-      this.error.set('Indica la calle donde estacionaste.');
+    if (!this.calle()) {
+      this.error.set('Elige la calle donde dejaste el vehículo.');
       return;
     }
-    this.placa = placa;
+    const ref = this.referencia.trim();
+    const calle = ref ? `${this.calle()} ${ref}` : this.calle();
+    this.placa.set(placa);
+    if (this.recordar) this.api.guardarVehiculo(placa);
     this.enviando.set(true);
-    this.api.estacionar({ placa, zona: this.zona(), calle: this.calle, minutos: this.minutos() }).subscribe({
+    this.api.estacionar({ placa, zona: this.zona(), calle, minutos: this.minutos() }).subscribe({
       next: (r) => this.router.navigateByUrl(r.checkoutUrl),
       error: (e) => {
         this.enviando.set(false);
         this.error.set(mensajeError(e, 'No se pudo iniciar el pago.'));
       }
     });
+  }
+
+  private cargarDisponibilidad(): void {
+    this.api.disponibilidad().subscribe({ next: (d) => this.disponibilidad.set(d), error: () => undefined });
   }
 }

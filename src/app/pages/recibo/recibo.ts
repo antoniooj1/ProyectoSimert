@@ -1,6 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { Component, OnInit, inject, input, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { Icono } from '../../components/icono';
 import * as QRCode from 'qrcode';
 import { Recibo as DatosRecibo } from '../../models/simert';
 import { ApiService, mensajeError } from '../../services/api.service';
@@ -8,11 +9,12 @@ import { METODOS, dinero, duracion } from '../../util';
 
 @Component({
   selector: 'app-recibo',
-  imports: [DatePipe, RouterLink],
+  imports: [DatePipe, RouterLink, Icono],
   templateUrl: './recibo.html'
 })
 export class Recibo implements OnInit {
   private readonly api = inject(ApiService);
+  readonly nuevo = inject(ActivatedRoute).snapshot.queryParamMap.has('nuevo');
 
   readonly id = input.required<string>();
   readonly recibo = signal<DatosRecibo | null>(null);

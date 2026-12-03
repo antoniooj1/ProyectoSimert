@@ -1,7 +1,9 @@
 import { Component, OnInit, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { MetodoPago, Orden } from '../../models/simert';
+import { Icono } from '../../components/icono';
 import { ApiService, mensajeError } from '../../services/api.service';
+import { AvisoService } from '../../services/aviso.service';
 import { METODOS, dinero } from '../../util';
 
 /**
@@ -11,12 +13,13 @@ import { METODOS, dinero } from '../../util';
  */
 @Component({
   selector: 'app-pago',
-  imports: [RouterLink],
+  imports: [RouterLink, Icono],
   templateUrl: './pago.html'
 })
 export class Pago implements OnInit {
   private readonly api = inject(ApiService);
   private readonly router = inject(Router);
+  private readonly aviso = inject(AvisoService);
 
   readonly ref = input.required<string>();
   readonly orden = signal<Orden | null>(null);
@@ -24,6 +27,7 @@ export class Pago implements OnInit {
   readonly procesando = signal(false);
   readonly error = signal('');
   readonly metodos = Object.entries(METODOS) as [MetodoPago, string][];
+  readonly iconos: Record<MetodoPago, string> = { tarjeta: 'pagar', deuna: 'qr', transferencia: 'dinero' };
   readonly dinero = dinero;
 
   ngOnInit(): void {
@@ -43,7 +47,10 @@ export class Pago implements OnInit {
     this.procesando.set(true);
     this.error.set('');
     this.api.confirmarPago(this.ref(), this.metodo()).subscribe({
-      next: (r) => this.router.navigate(['/recibo', r.datos.id]),
+      next: (r) => {
+        if (r.tipo === 'sesion') this.aviso.cargar();
+        this.router.navigate(['/recibo', r.datos.id], { queryParams: { nuevo: 1 } });
+      },
       error: (e) => {
         this.procesando.set(false);
         this.error.set(mensajeError(e, 'El pago no se completó. Intenta de nuevo.'));

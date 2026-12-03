@@ -57,10 +57,24 @@
                 <span><strong>{{ z.nombre }}</strong><br />
                   <small [class.cerrada]="!z.estado.abierta">{{ z.estado.abierta ? (z.estado.cierra ? 'Cobro activo hasta ' + z.estado.cierra : 'Cobro activo (modo demo)') : 'Fuera de horario' }}</small>
                 </span>
-                <span class="num">{{ z.activos }} veh.<br /><small>{{ dinero(z.recaudado) }}</small></span>
+                <span class="num">{{ z.activos }} pagos<br /><small>{{ dinero(z.recaudado) }}</small></span>
+              </li>
+              <li class="ocupacion">
+                <div class="medidor" [attr.data-nivel]="ocupacionZona(z.id) >= 85 ? 'bajo' : ocupacionZona(z.id) >= 60 ? 'medio' : 'alto'">
+                  <span [style.width.%]="ocupacionZona(z.id)"></span>
+                </div>
+                <small>{{ ocupacionZona(z.id) }}% ocupado</small>
               </li>
             }
           </ul>
+          @if (masLlenas().length) {
+            <h2 class="sub-h">Calles más llenas</h2>
+            <ul class="lista compacta-lista">
+              @for (c of masLlenas(); track c.zona + c.calle) {
+                <li><span>{{ c.calle }} <small>Zona {{ c.zona }}</small></span><span class="num">{{ c.ocupados }}/{{ c.espacios }}</span></li>
+              }
+            </ul>
+          }
         </div>
       </div>
     }

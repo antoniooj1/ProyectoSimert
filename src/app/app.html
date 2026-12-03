@@ -1,24 +1,64 @@
 <div class="shell">
   <header class="topbar no-imprimir">
-    <a routerLink="/" class="marca">
+    <a routerLink="/" class="marca" aria-label="SIMERT Loja, inicio">
       <img src="/logo.svg" alt="" width="40" height="40" />
       <span><strong>SIMERT</strong><small>Municipio de Loja</small></span>
     </a>
-    <nav class="nav" aria-label="Principal">
-      <a routerLink="/" routerLinkActive="activo" [routerLinkActiveOptions]="{ exact: true }">Pagar</a>
-      <a routerLink="/mi-tiempo" routerLinkActive="activo">Mi tiempo</a>
-      <a routerLink="/multas" routerLinkActive="activo">Multas</a>
-      <a routerLink="/agente" routerLinkActive="activo" class="rol">Agente</a>
-      <a routerLink="/municipio" routerLinkActive="activo" class="rol">Municipio</a>
+    <nav class="nav-escritorio" aria-label="Principal">
+      @for (p of pestanas; track p.ruta) {
+        <a [routerLink]="p.ruta" routerLinkActive="activo" [routerLinkActiveOptions]="{ exact: p.exacta }">{{ p.texto }}</a>
+      }
+    </nav>
+    <nav class="nav-roles" aria-label="Funcionarios">
+      <a routerLink="/agente" routerLinkActive="activo"><app-icono nombre="escudo" [tam]="18" /> Agente</a>
+      <a routerLink="/municipio" routerLinkActive="activo"><app-icono nombre="edificio" [tam]="18" /> Municipio</a>
     </nav>
   </header>
+
+  @if (config()?.demo) {
+    <p class="cinta-demo no-imprimir">Modo demostración · horario de cobro siempre activo y pagos simulados</p>
+  }
+
+  @if (aviso.alerta()) {
+    <div class="aviso-global no-imprimir" role="alert">
+      <app-icono nombre="campana" />
+      <span>{{ aviso.alerta() }}</span>
+      <a routerLink="/mi-tiempo" (click)="aviso.cerrarAlerta()">Ampliar</a>
+      <button type="button" (click)="aviso.cerrarAlerta()" aria-label="Cerrar aviso"><app-icono nombre="cerrar" [tam]="18" /></button>
+    </div>
+  }
 
   <main class="pagina">
     <router-outlet />
   </main>
 
   <footer class="pie no-imprimir">
-    <p>Prototipo de digitalización del Sistema Municipal de Estacionamiento Rotativo Tarifado de Loja.</p>
-    <p>Horarios, límites y sanciones según loja.gob.ec/contenido/simert · Pagos simulados · © {{ anio }}</p>
+    <div class="pie-columnas">
+      <div>
+        <strong>SIMERT Loja digital</strong>
+        <p>Sistema Municipal de Estacionamiento Rotativo Tarifado. Prototipo de digitalización.</p>
+      </div>
+      <div>
+        <a routerLink="/proyecto">Conoce el proyecto</a>
+        <a routerLink="/agente">Acceso agentes</a>
+        <a routerLink="/municipio">Panel municipal</a>
+      </div>
+      <div>
+        <p>Horarios, zonas y sanciones según loja.gob.ec/contenido/simert.</p>
+        <p>© {{ anio }} · Propuesta para el GAD Municipal de Loja</p>
+      </div>
+    </div>
   </footer>
+
+  <nav class="tabbar no-imprimir" aria-label="Navegación de la app">
+    @for (p of pestanas; track p.ruta) {
+      <a [routerLink]="p.ruta" routerLinkActive="activo" [routerLinkActiveOptions]="{ exact: p.exacta }">
+        <app-icono [nombre]="p.icono" />
+        <span>{{ p.texto }}</span>
+        @if (p.ruta === '/mi-tiempo' && aviso.restanteMs() > 0) {
+          <i class="punto" aria-label="Tiempo activo"></i>
+        }
+      </a>
+    }
+  </nav>
 </div>

@@ -48,6 +48,15 @@ export const ZONAS = [
   }
 ];
 
+// Espacios tarifados por calle (ESTIMADOS para la demo; reemplazar con el inventario de la UMTT-L).
+export const ESPACIOS_POR_CALLE = {
+  'Bolívar': 48, 'Sucre': 46, '18 de Noviembre': 44, 'Bernardo Valdivieso': 42, 'Olmedo': 36,
+  'Juan José Peña': 30, 'Ramón Pinto': 28, '10 de Agosto': 40, 'Rocafuerte': 38, 'Miguel Riofrío': 38,
+  'Azuay': 34, 'José Antonio Eguiguren': 36, 'Colón': 34, 'Imbabura': 30, 'Quito': 30, 'Mercadillo': 32,
+  'Lourdes': 26, 'Catacocha': 24, 'José Félix de Valdivieso': 22,
+  'Av. Salvador Bustamante Celi': 60, 'Av. Isidro Ayora': 45, 'Miguel Cano Madrid': 30, 'Velasco Ibarra': 30
+};
+
 export const SANCIONES = [
   { codigo: 'SIN_TARJETA', motivo: 'Ausencia de tarjeta o pago', multa: 10, medida: null },
   { codigo: 'ALTERACION', motivo: 'Alteración de tarjeta', multa: 10, medida: null },

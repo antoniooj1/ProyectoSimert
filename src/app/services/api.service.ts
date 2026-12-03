@@ -3,12 +3,13 @@ import { Injectable, inject, signal } from '@angular/core';
 import { Observable, shareReplay } from 'rxjs';
 import { environment } from '../../environments/environment';
 import {
-  Config, Infraccion, MetodoPago, Orden, Recibo, RespuestaEstacionar, Resumen, Sesion, Vehiculo
+  Config, Disponibilidad, Infraccion, MetodoPago, Orden, Recibo, RespuestaEstacionar, Resumen, Sesion, Vehiculo
 } from '../models/simert';
 
 const PIN_AGENTE = 'simert.pin.agente';
 const PIN_ADMIN = 'simert.pin.admin';
 const ULTIMA_PLACA = 'simert.placa';
+const MIS_VEHICULOS = 'simert.vehiculos';
 
 @Injectable({ providedIn: 'root' })
 export class ApiService {
@@ -18,6 +19,8 @@ export class ApiService {
 
   readonly pinAgente = signal(leer(PIN_AGENTE, sessionStorage));
   readonly pinAdmin = signal(leer(PIN_ADMIN, sessionStorage));
+  /** Placas que el conductor guardó en este celular. */
+  readonly misVehiculos = signal<string[]>(leerLista(MIS_VEHICULOS));
 
   // ---------- Público ----------
   config(): Observable<Config> {
@@ -52,7 +55,23 @@ export class ApiService {
   }
 
   ultimaPlaca(): string {
-    return leer(ULTIMA_PLACA, localStorage);
+    return leer(ULTIMA_PLACA, localStorage) || this.misVehiculos()[0] || '';
+  }
+
+  disponibilidad() {
+    return this.http.get<Disponibilidad>(`${this.api}/disponibilidad`);
+  }
+
+  guardarVehiculo(placa: string): void {
+    const lista = [placa, ...this.misVehiculos().filter((p) => p !== placa)].slice(0, 6);
+    this.misVehiculos.set(lista);
+    guardar(MIS_VEHICULOS, JSON.stringify(lista), localStorage);
+  }
+
+  quitarVehiculo(placa: string): void {
+    const lista = this.misVehiculos().filter((p) => p !== placa);
+    this.misVehiculos.set(lista);
+    guardar(MIS_VEHICULOS, JSON.stringify(lista), localStorage);
   }
 
   // ---------- Agente ----------
@@ -137,6 +156,15 @@ function leer(clave: string, almacen: Storage): string {
     return almacen.getItem(clave) || '';
   } catch {
     return '';
+  }
+}
+
+function leerLista(clave: string): string[] {
+  try {
+    const v: unknown = JSON.parse(localStorage.getItem(clave) || '[]');
+    return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
+  } catch {
+    return [];
   }
 }
 

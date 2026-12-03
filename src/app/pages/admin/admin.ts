@@ -2,7 +2,7 @@ import { DatePipe } from '@angular/common';
 import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { Infraccion, Resumen, Sesion } from '../../models/simert';
+import { Disponibilidad, Infraccion, Resumen, Sesion } from '../../models/simert';
 import { ApiService, mensajeError } from '../../services/api.service';
 import { METODOS, dinero, duracion } from '../../util';
 
@@ -18,6 +18,7 @@ export class Admin implements OnInit, OnDestroy {
   readonly errorPin = signal('');
   readonly pestana = signal<'sesiones' | 'infracciones'>('sesiones');
   readonly resumen = signal<Resumen | null>(null);
+  readonly disp = signal<Disponibilidad | null>(null);
   readonly sesiones = signal<Sesion[]>([]);
   readonly infracciones = signal<Infraccion[]>([]);
   readonly error = signal('');
@@ -27,6 +28,12 @@ export class Admin implements OnInit, OnDestroy {
 
   readonly maxHora = computed(() =>
     Math.max(1, ...(this.resumen()?.porHora ?? []).map((h) => h.tiempo + h.multas))
+  );
+  readonly masLlenas = computed(() =>
+    (this.disp()?.zonas ?? [])
+      .flatMap((z) => z.calles.map((c) => ({ ...c, zona: z.id, ocupacion: c.espacios ? c.ocupados / c.espacios : 0 })))
+      .sort((a, b) => b.ocupacion - a.ocupacion)
+      .slice(0, 6)
   );
   readonly totalHoy = computed(() => {
     const r = this.resumen();
@@ -67,7 +74,13 @@ export class Admin implements OnInit, OnDestroy {
     this.buscarInfracciones();
   }
 
+  ocupacionZona(id: string): number {
+    const z = this.disp()?.zonas.find((x) => x.id === id);
+    return z && z.espacios ? Math.round(((z.espacios - z.libres) / z.espacios) * 100) : 0;
+  }
+
   cargarResumen(): void {
+    this.api.disponibilidad().subscribe({ next: (d) => this.disp.set(d), error: () => undefined });
     this.api.resumen().subscribe({
       next: (r) => this.resumen.set(r),
       error: (e) => this.manejar(e)

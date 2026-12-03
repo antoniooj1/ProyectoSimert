@@ -66,6 +66,7 @@ const admin = requierePin(PIN_ADMIN);
 // ---------- Público / conductor ----------
 app.get('/api/health', (_req, res) => res.json({ ok: true, servicio: 'simert-loja' }));
 app.get('/api/config', (_req, res) => res.json(simert.config()));
+app.get('/api/disponibilidad', (_req, res) => res.json(simert.disponibilidad()));
 
 app.post('/api/estacionar', (req, res) => {
   res.status(201).json(simert.estacionar(validar(esquemas.estacionar, req.body)));

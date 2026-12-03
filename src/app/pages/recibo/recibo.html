@@ -1,5 +1,12 @@
 <section class="angosto">
   @if (recibo(); as r) {
+    @if (nuevo) {
+      <div class="exito no-imprimir" role="status">
+        <span class="exito-icono"><app-icono nombre="check" [tam]="34" /></span>
+        <h1>¡Pago exitoso!</h1>
+        <p>{{ r.tipo === 'sesion' ? 'Ya puedes dejar tu vehículo tranquilo. Te avisaremos antes de que venza.' : 'Tu multa quedó pagada.' }}</p>
+      </div>
+    }
     <article class="tarjeta comprobante">
       <header class="comp-cabecera">
         <img src="/logo.svg" alt="" width="44" height="44" />

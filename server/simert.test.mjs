@@ -80,3 +80,14 @@ test('resumen del Municipio', () => {
   assert.equal(r.activos, 1);
   assert.equal(r.zonas.find((z) => z.id === 'B').activos, 1);
 });
+
+test('espacios libres por calle', () => {
+  const { s } = nuevo(MARTES_10H);
+  const o = s.estacionar({ placa: 'LXX-4444', zona: 'A', calle: 'Bolívar entre Rocafuerte y 10 de Agosto', minutos: 60 });
+  s.confirmarPago(o.sesion.id);
+  const d = s.disponibilidad();
+  const bolivar = d.zonas[0].calles.find((c) => c.calle === 'Bolívar');
+  assert.equal(bolivar.ocupados, 1);
+  assert.equal(bolivar.libres, bolivar.espacios - 1);
+  assert.equal(d.zonas[0].libres, d.zonas[0].espacios - 1);
+});

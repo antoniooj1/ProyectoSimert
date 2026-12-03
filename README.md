@@ -6,12 +6,16 @@ Prototipo para digitalizar el **Sistema Municipal de Estacionamiento Rotativo Ta
 
 | Ruta | Para quién | Qué hace |
 |---|---|---|
-| `/` | Conductor | Ingresa placa, zona, calle y tiempo (30 min a 3 h); mapa de zonas; paga |
-| `/mi-tiempo` | Conductor | Cuenta regresiva, aviso de gracia, **ampliar tiempo sin volver al carro**, historial |
+| `/` | Conductor | Estacionamiento activo con cuenta regresiva, pago en 3 pasos, vehículos guardados, calles con más espacio y mapa |
+| `/mi-tiempo` | Conductor | Cuenta regresiva, **aviso 10 min antes**, **ampliar sin volver al carro**, cómo llegar al carro, historial |
+| `/espacios` | Conductor | Espacios libres estimados por calle, con semáforo y enlace "Ir" a Google Maps |
 | `/multas` | Conductor | Consulta y pago de multas por placa |
 | `/recibo/:id` | Todos | Comprobante con **QR** verificable, compartir e imprimir/PDF |
 | `/agente` | Agente de control | Verifica una placa (vigente / gracia / vencido / sin pago), sugiere la sanción y registra la boleta |
-| `/municipio` | Municipio (UMTT-L) | Recaudación del día, ingresos por hora, ocupación por zona, tablas filtrables, anular multas, exportar CSV |
+| `/municipio` | Municipio (UMTT-L) | Recaudación del día, ingresos por hora, ocupación por zona, calles más llenas, tablas, anular multas, CSV |
+| `/proyecto` | Presentación | Problema, solución por actor, flujo, implementación por fases y requisitos |
+
+La app se puede **instalar en el celular** (Agregar a pantalla de inicio): tiene manifest e íconos.
 
 PIN de la demo: agente `agente2026`, Municipio `simert2026` (cámbialos con `SIMERT_PIN_AGENTE` y `SIMERT_PIN_ADMIN`).
 
@@ -27,6 +31,7 @@ Tomadas de [loja.gob.ec/contenido/simert](https://www.loja.gob.ec/contenido/sime
 **Por confirmar con la UMTT-L:**
 - La tarifa por fracción no está publicada. Se usa **$0.50 cada 30 min** (90 min = $1.50 y 3 h = $3.00, igual que las tarjetas actuales); se cambia con `SIMERT_TARIFA_30MIN`.
 - Los polígonos de las zonas en el mapa son **aproximados**; reemplazarlos en `server/config.mjs` por el GeoJSON oficial.
+- Los espacios por calle (`ESPACIOS_POR_CALLE`) son **estimados**. En `npm run demo` la ocupación se simula; con `npm start` se calcula con los pagos activos.
 
 ## Tecnología
 

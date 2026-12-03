@@ -1,6 +1,6 @@
 import { DatabaseSync } from 'node:sqlite';
 import {
-  BLOQUE_MIN, GRACIA_MIN, MAX_MIN, MODO_PAGO, SANCIONES, TARIFA_30_MIN, ZONAS
+  BLOQUE_MIN, DEMO_HORARIO, ESPACIOS_POR_CALLE, GRACIA_MIN, MAX_MIN, MODO_PAGO, SANCIONES, TARIFA_30_MIN, ZONAS
 } from './config.mjs';
 import {
   cotizar, estadoZona, evaluarVehiculo, horaLocal, inicioDelDia, round2, sancion
@@ -78,6 +78,7 @@ export class Simert {
       maxMin: MAX_MIN,
       graciaMin: GRACIA_MIN,
       modoPago: MODO_PAGO,
+      demo: DEMO_HORARIO,
       sanciones: SANCIONES.map(({ hasta, ...s }) => ({ ...s, hasta: Number.isFinite(hasta) ? hasta : null })),
       zonas: ZONAS.map((z) => ({ ...z, estado: estadoZona(z, now) }))
     };
@@ -184,6 +185,43 @@ export class Simert {
     const m = this.db.prepare(`SELECT * FROM infracciones WHERE id = ? OR numero = ?`).get(ident, ident);
     if (m) return { tipo: 'multa', datos: m };
     throw new ErrorSimert('Recibo no encontrado.', 404);
+  }
+
+  /**
+   * Espacios libres estimados por calle = capacidad − vehículos con pago vigente.
+   * En modo demo se suma una ocupación simulada (estable durante 10 min) para que el mapa se vea realista.
+   */
+  disponibilidad() {
+    const now = this.ahora();
+    const activos = this.db
+      .prepare(`SELECT zona, calle FROM sesiones WHERE estado = 'pagado' AND extension_de IS NULL AND vence > ?`)
+      .all(iso(now));
+    const franja = Math.floor(now.getTime() / 600000);
+    const zonas = ZONAS.map((z) => {
+      const ez = estadoZona(z, now);
+      // Cada vehículo cuenta en la primera calle que aparece en lo que escribió el conductor.
+      const conteo = new Map();
+      for (const a of activos.filter((x) => x.zona === z.id)) {
+        const texto = normalizar(a.calle);
+        let mejor = null;
+        for (const nombre of z.calles) {
+          const i = texto.indexOf(normalizar(nombre));
+          if (i >= 0 && (!mejor || i < mejor.i)) mejor = { nombre, i };
+        }
+        if (mejor) conteo.set(mejor.nombre, (conteo.get(mejor.nombre) ?? 0) + 1);
+      }
+      const calles = z.calles.map((nombre) => {
+        const espacios = ESPACIOS_POR_CALLE[nombre] ?? 25;
+        const pagados = conteo.get(nombre) ?? 0;
+        const simulados = DEMO_HORARIO && ez.abierta ? Math.round(espacios * (0.35 + 0.6 * azar(`${nombre}-${franja}`))) : 0;
+        const ocupados = Math.min(espacios, pagados + simulados);
+        return { calle: nombre, espacios, ocupados, libres: espacios - ocupados };
+      });
+      const espacios = calles.reduce((a, c) => a + c.espacios, 0);
+      const libres = calles.reduce((a, c) => a + c.libres, 0);
+      return { id: z.id, nombre: z.nombre, estado: ez, espacios, libres, calles };
+    });
+    return { actualizado: iso(now), simulado: DEMO_HORARIO, zonas };
   }
 
   // ---------- Pasarela (simulada) ----------
@@ -408,6 +446,17 @@ export class Simert {
       this.ahora = real;
     }
   }
+}
+
+function normalizar(texto) {
+  return String(texto).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/^av\.?\s+/, '');
+}
+
+/** Número pseudoaleatorio estable entre 0 y 1 a partir de un texto. */
+function azar(texto) {
+  let h = 2166136261;
+  for (const c of texto) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+  return ((h >>> 0) % 1000) / 1000;
 }
 
 function situacion(s, now) {
