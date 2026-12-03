@@ -60,6 +60,7 @@
             @for (z of c.zonas; track z.id) {
               <button type="button" [class.on]="zona() === z.id" (click)="elegirZona(z.id)">
                 <strong>Zona {{ z.id }}</strong>
+                <small>{{ dinero(z.tarifaHora) }}/h · máx. {{ duracion(z.maxMin) }}</small>
                 <small [class.cerrada]="!z.estado.abierta">
                   {{ z.estado.abierta ? (z.estado.cierra ? 'Cobro hasta las ' + z.estado.cierra : 'Cobro activo') : 'Fuera de horario · gratis' }}
                 </small>
@@ -107,7 +108,9 @@
               </button>
             }
           </div>
-          <p class="fino">Máximo {{ duracion(c.maxMin) }} continuas · puedes ampliar desde el celular sin volver al carro.</p>
+          @if (zonaActual(); as z) {
+            <p class="fino">Máximo {{ duracion(z.maxMin) }} en la Zona {{ z.id }}. Luego debes mover el vehículo para que otros puedan estacionar.</p>
+          }
         </div>
       </div>
 
@@ -118,7 +121,7 @@
         </div>
         <div class="resumen-detalle">
           <span>{{ duracion(minutos()) }} · Zona {{ zona() }}</span>
-          <span>{{ dinero(c.tarifa30) }} cada {{ c.bloqueMin }} min</span>
+          <span>{{ dinero(zonaActual()?.tarifaHora ?? 0) }} la hora · fracciones de {{ c.fraccionMin }} min</span>
         </div>
       </div>
     } @else {
@@ -133,7 +136,7 @@
       {{ enviando() ? 'Abriendo el pago…' : 'Pagar ' + dinero(total()) }}
       <app-icono nombre="flecha" [tam]="20" />
     </button>
-    <p class="metodos-pago">Tarjeta de débito o crédito · DeUna · Transferencia</p>
+    <p class="metodos-pago">Ahorita del Banco de Loja · DeUna · Tarjeta · Transferencia</p>
   </form>
 
   @if (config(); as c) {
@@ -186,20 +189,22 @@
     <details class="tarjeta">
       <summary>Horarios y reglas del SIMERT</summary>
       @for (z of c.zonas; track z.id) {
-        <p><strong>{{ z.nombre }}:</strong> {{ z.horarioTexto }}. Límites: {{ z.limites }}.</p>
+        <p><strong>{{ z.nombre }}:</strong> {{ z.horarioTexto }} · {{ dinero(z.tarifaHora) }} la hora · máximo {{ duracion(z.maxMin) }}. Límites: {{ z.limites }}.</p>
       }
-      <p>Máximo {{ duracion(c.maxMin) }} continuas en el mismo lugar y {{ c.graciaMin }} minutos de gracia al vencer.</p>
+      <p>Se paga por fracciones de {{ c.fraccionMin }} minutos. Tienes {{ c.graciaMin }} minutos de gracia al vencer.</p>
+      <p><strong>Rotación:</strong> al cumplir el tiempo máximo debes retirar el vehículo. La misma placa podrá volver a pagar en esa zona {{ c.rotacionMin }} minutos después. Así nadie ocupa un espacio todo el día y siempre hay lugar para estacionar.</p>
     </details>
     <details class="tarjeta">
       <summary>Sanciones vigentes</summary>
       <table class="tabla compacta">
-        <thead><tr><th>Motivo</th><th class="num">Multa</th><th>Medida</th></tr></thead>
+        <thead><tr><th>Motivo</th><th class="num">% SBU</th><th class="num">Multa</th></tr></thead>
         <tbody>
           @for (s of c.sanciones; track s.codigo) {
-            <tr><td>{{ s.motivo }}</td><td class="num">{{ dinero(s.multa) }}</td><td>{{ s.medida ?? '—' }}</td></tr>
+            <tr><td>{{ s.motivo }}@if (s.medida) {<small>{{ s.medida }}</small>}</td><td class="num">{{ s.porcentaje }}%</td><td class="num">{{ dinero(s.multa) }}</td></tr>
           }
         </tbody>
       </table>
+      <p class="fino">Calculadas con el salario básico de {{ dinero(c.sbu) }}.</p>
     </details>
   </section>
 }

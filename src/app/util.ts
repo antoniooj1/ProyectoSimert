@@ -44,7 +44,19 @@ export const ETIQUETA_ESTADO: Record<EstadoVehiculo, string> = {
 };
 
 export const METODOS: Record<string, string> = {
-  tarjeta: 'Tarjeta de débito/crédito',
-  deuna: 'DeUna (QR)',
+  ahorita: 'Ahorita · Banco de Loja',
+  deuna: 'DeUna',
+  tarjeta: 'Tarjeta de débito o crédito',
   transferencia: 'Transferencia bancaria'
 };
+
+/** Igual que el servidor: tarifa por hora cobrada en fracciones de 15 min, redondeada al centavo hacia arriba. */
+export function cotizar(minutos: number, tarifaHora: number, fraccion = 15): number {
+  const fracciones = Math.ceil(minutos / fraccion);
+  return Math.ceil(((fracciones * fraccion) / 60) * tarifaHora * 100 - 1e-9) / 100;
+}
+
+/** Tiempos que se ofrecen hasta un máximo. */
+export function opcionesTiempo(max: number): number[] {
+  return [15, 30, 45, 60, 90, 120, 150, 180].filter((m) => m <= max);
+}

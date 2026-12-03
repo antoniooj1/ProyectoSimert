@@ -1,7 +1,7 @@
 // Pruebas de las reglas del SIMERT: npm run test:server
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ZONAS } from './config.mjs';
+import { ROTACION_MIN, SANCIONES, SBU, ZONAS } from './config.mjs';
 import { cotizar, estadoZona, normalizarPlaca } from './reglas.mjs';
 import { Simert } from './simert.mjs';
 
@@ -18,10 +18,19 @@ test('placas de Ecuador', () => {
   assert.equal(normalizarPlaca('12345'), null);
 });
 
-test('tarifa por fracción de 30 min', () => {
-  assert.equal(cotizar(30), 0.5);
-  assert.equal(cotizar(90), 1.5);
-  assert.equal(cotizar(180), 3);
+test('tarifa por zona en fracciones de 15 min', () => {
+  assert.equal(cotizar(15, 0.5), 0.13);
+  assert.equal(cotizar(60, 0.5), 0.5);
+  assert.equal(cotizar(120, 0.5), 1);
+  assert.equal(cotizar(60, 0.25), 0.25);
+  assert.equal(cotizar(180, 0.25), 0.75);
+});
+
+test('multas en porcentaje del SBU', () => {
+  const porCodigo = Object.fromEntries(SANCIONES.map((x) => [x.codigo, x.multa]));
+  assert.equal(porCodigo.RETRASO_16_30, Math.round(SBU) / 100);
+  assert.equal(porCodigo.SIN_TARJETA, Math.round(SBU * 3) / 100);
+  assert.equal(porCodigo.RETRASO_181, Math.round(SBU * 12) / 100);
 });
 
 test('horarios de las zonas', () => {
@@ -33,18 +42,53 @@ test('horarios de las zonas', () => {
   assert.equal(estadoZona(B, new Date('2026-12-02T04:30:00Z')).abierta, true); // 23:30
 });
 
-test('compra, ampliación y máximo de 3 horas', () => {
+test('Zona A: compra, ampliación y máximo de 2 horas', () => {
   const { s } = nuevo(MARTES_10H);
   const o = s.estacionar({ placa: 'LXX-1111', zona: 'A', calle: 'Bolívar', minutos: 60 });
-  assert.equal(o.sesion.monto, 1);
-  s.confirmarPago(o.sesion.id, 'tarjeta');
+  assert.equal(o.sesion.monto, 0.5);
+  s.confirmarPago(o.sesion.id, 'ahorita');
   assert.equal(s.vehiculo('LXX-1111').estado, 'vigente');
-  const a = s.estacionar({ placa: 'LXX-1111', zona: 'A', calle: 'Bolívar', minutos: 90 });
+  assert.equal(s.vehiculo('LXX-1111').minutosDisponibles, 60);
+  const a = s.estacionar({ placa: 'LXX-1111', zona: 'A', calle: 'Bolívar', minutos: 45 });
   assert.equal(a.ampliacion, true);
   s.confirmarPago(a.sesion.id);
-  assert.equal(s.vehiculo('LXX-1111').minutosDisponibles, 30);
-  assert.throws(() => s.estacionar({ placa: 'LXX-1111', zona: 'A', calle: 'x', minutos: 60 }), /30 min/);
+  assert.equal(s.vehiculo('LXX-1111').minutosDisponibles, 15);
+  assert.throws(() => s.estacionar({ placa: 'LXX-1111', zona: 'A', calle: 'x', minutos: 30 }), /15 min/);
   assert.throws(() => s.estacionar({ placa: 'LXX-1111', zona: 'B', calle: 'x', minutos: 30 }), /Zona A/);
+  assert.throws(() => s.estacionar({ placa: 'LXX-9999', zona: 'A', calle: 'x', minutos: 150 }), /15 a 120/);
+});
+
+test('Zona B permite hasta 3 horas', () => {
+  const { s } = nuevo(MARTES_10H);
+  const o = s.estacionar({ placa: 'LXX-1212', zona: 'B', calle: 'Velasco Ibarra', minutos: 180 });
+  assert.equal(o.sesion.monto, 0.75);
+});
+
+test('rotación: no se puede ocupar el espacio indefinidamente', () => {
+  const { s, reloj } = nuevo(MARTES_10H);
+  const o = s.estacionar({ placa: 'LRT-5555', zona: 'A', calle: 'Sucre', minutos: 120 });
+  s.confirmarPago(o.sesion.id);
+  // Se le acaba el tiempo e intenta pagar otra vez en la misma zona sin moverse
+  reloj.t = new Date(MARTES_10H.getTime() + 125 * 60000);
+  assert.throws(() => s.estacionar({ placa: 'LRT-5555', zona: 'A', calle: 'Sucre', minutos: 30 }), /mover el vehículo/);
+  // También si deja pasar la gracia y vuelve a intentar dentro de la ventana de rotación
+  reloj.t = new Date(MARTES_10H.getTime() + (120 + ROTACION_MIN - 5) * 60000);
+  assert.throws(() => s.estacionar({ placa: 'LRT-5555', zona: 'A', calle: 'Sucre', minutos: 30 }), /podrá volver/);
+  assert.ok(s.vehiculo('LRT-5555').vuelveDesde);
+  // Pasado el tiempo de rotación ya puede volver
+  reloj.t = new Date(MARTES_10H.getTime() + (120 + ROTACION_MIN + 1) * 60000);
+  assert.ok(s.estacionar({ placa: 'LRT-5555', zona: 'A', calle: 'Sucre', minutos: 30 }));
+});
+
+test('pagar de nuevo tras vencer cuenta como el mismo estacionamiento', () => {
+  const { s, reloj } = nuevo(MARTES_10H);
+  const o = s.estacionar({ placa: 'LRT-6666', zona: 'A', calle: 'Colón', minutos: 60 });
+  s.confirmarPago(o.sesion.id);
+  reloj.t = new Date(MARTES_10H.getTime() + 90 * 60000); // vencido hace 30 min, sin moverse
+  assert.throws(() => s.estacionar({ placa: 'LRT-6666', zona: 'A', calle: 'Colón', minutos: 60 }), /30 min más/);
+  const n = s.estacionar({ placa: 'LRT-6666', zona: 'A', calle: 'Colón', minutos: 30 });
+  s.confirmarPago(n.sesion.id);
+  assert.equal(s.vehiculo('LRT-6666').minutosEnZona, 120);
 });
 
 test('gracia de 15 min y multa según el retraso', () => {
@@ -59,8 +103,7 @@ test('gracia de 15 min y multa según el retraso', () => {
   assert.equal(v.estado, 'infraccion');
   assert.equal(v.sancion.codigo, 'RETRASO_31_60');
   const m = s.registrarInfraccion({ placa: 'LXX-2222', zona: 'A', calle: 'Sucre', codigo: v.sancion.codigo, agente: 'A1' });
-  assert.equal(m.multa, 5);
-  assert.equal(m.medida, 'Inmovilización');
+  assert.equal(m.multa, Math.round(SBU * 1.5) / 100);
   s.confirmarPago(m.id, 'deuna');
   assert.equal(s.recibo(m.numero).datos.estado, 'pagada');
 });
@@ -74,9 +117,10 @@ test('no se cobra más allá del cierre del horario', () => {
 test('resumen del Municipio', () => {
   const { s } = nuevo(MARTES_10H);
   const o = s.estacionar({ placa: 'LXX-3333', zona: 'B', calle: 'Velasco Ibarra', minutos: 120 });
+  assert.equal(o.sesion.monto, 0.5);
   s.confirmarPago(o.sesion.id);
   const r = s.resumen();
-  assert.equal(r.recaudadoTiempo, 2);
+  assert.equal(r.recaudadoTiempo, 0.5);
   assert.equal(r.activos, 1);
   assert.equal(r.zonas.find((z) => z.id === 'B').activos, 1);
 });

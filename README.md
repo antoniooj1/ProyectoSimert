@@ -21,15 +21,20 @@ PIN de la demo: agente `agente2026`, Municipio `simert2026` (cámbialos con `SIM
 
 ## Reglas implementadas
 
-Tomadas de [loja.gob.ec/contenido/simert](https://www.loja.gob.ec/contenido/simert):
+| | Zona A (alta rotación) | Zona B |
+|---|---|---|
+| Horario | Lun a vie 08:00–19:00 · Sáb 09:00–13:00 | Todos los días 09:00–24:00 |
+| Tarifa | $0,50 la hora | $0,25 la hora |
+| Tiempo máximo | 2 horas | 3 horas |
 
-- **Zona A** (Centro y Terminal Terrestre): lun a vie 08:00–19:00, sáb 09:00–13:00.
-- **Zona B** (Complejo Ferial, temporal): todos los días 09:00–24:00.
-- Máximo **3 horas continuas** y **15 minutos de gracia**.
-- Sanciones: sin tarjeta/pago $10 · alteración $10 · retraso 16–30 min $3 · 31–60 min $5 + inmovilización · 61–120 min $10 + inmovilización · 121 min o más $40 + grúa.
+- Se paga por **fracciones de 15 minutos** y hay **15 minutos de gracia** al vencer.
+- **Rotación:** al cumplir el máximo de la zona el vehículo debe retirarse. Si la misma placa vuelve a pagar en esa zona antes de 60 minutos (`SIMERT_ROTACION_MIN`), cuenta como el mismo estacionamiento y la app lo rechaza. Así nadie ocupa un espacio todo el día.
+- **Sanciones en % del salario básico** (`SIMERT_SBU`, por defecto $482): sin pago 3%, alteración 3%, exceso 16–30 min 1%, 31–60 min 1,5%, 61–120 min 3%, 121–180 min 6%, más de 180 min 12% más inmovilización o grúa.
+- **Pagos:** Ahorita (Banco de Loja), DeUna, tarjeta y transferencia.
 
-**Por confirmar con la UMTT-L:**
-- La tarifa por fracción no está publicada. Se usa **$0.50 cada 30 min** (90 min = $1.50 y 3 h = $3.00, igual que las tarjetas actuales); se cambia con `SIMERT_TARIFA_30MIN`.
+Fuentes: loja.gob.ec/contenido/simert, Reforma 001-2014 (Art. 7 y 33) y lo informado sobre la Ordenanza 050-2022 y su reforma de 2026. **Confirmar con la UMTT-L**: el PDF publicado de la Ordenanza 050-2022 está escaneado.
+
+**Por confirmar:**
 - Los polígonos de las zonas en el mapa son **aproximados**; reemplazarlos en `server/config.mjs` por el GeoJSON oficial.
 - Los espacios por calle (`ESPACIOS_POR_CALLE`) son **estimados**. En `npm run demo` la ocupación se simula; con `npm start` se calcula con los pagos activos.
 
@@ -37,7 +42,7 @@ Tomadas de [loja.gob.ec/contenido/simert](https://www.loja.gob.ec/contenido/sime
 
 - **Front-end:** Angular 20 (componentes standalone y signals), Leaflet + OpenStreetMap para el mapa, `qrcode` para el comprobante.
 - **Back-end:** Express 5, validación con Zod, base de datos SQLite integrada en Node 22 (`node:sqlite`, sin dependencias nativas).
-- **Pagos:** pasarela **simulada** (`/pago/:ref`). Para producción se conecta una pasarela ecuatoriana (Payphone, Kushki o DeUna) en `confirmarPago` mediante webhook.
+- **Pagos:** pasarela **simulada** (`/pago/:ref`). Para producción: convenio de recaudación con Banco de Loja (Ahorita) y una pasarela para DeUna y tarjetas, conectados en `confirmarPago` mediante webhook.
 
 ## Ejecutar en local
 

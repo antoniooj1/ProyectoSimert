@@ -1,5 +1,5 @@
 export type EstadoVehiculo = 'vigente' | 'gracia' | 'infraccion' | 'sin_pago';
-export type MetodoPago = 'tarjeta' | 'deuna' | 'transferencia';
+export type MetodoPago = 'ahorita' | 'deuna' | 'tarjeta' | 'transferencia';
 
 export interface Tramo {
   dias: number[];
@@ -19,6 +19,8 @@ export interface Zona {
   limites: string;
   horarioTexto: string;
   horario: Tramo[];
+  tarifaHora: number;
+  maxMin: number;
   calles: string[];
   color: string;
   poligono: [number, number][];
@@ -29,16 +31,19 @@ export interface Sancion {
   codigo: string;
   motivo: string;
   multa: number;
+  porcentaje: number;
   medida: string | null;
   desde?: number;
   hasta?: number | null;
 }
 
 export interface Config {
-  tarifa30: number;
-  bloqueMin: number;
+  fraccionMin: number;
   maxMin: number;
   graciaMin: number;
+  rotacionMin: number;
+  sbu: number;
+  metodosPago: MetodoPago[];
   modoPago: string;
   demo: boolean;
   sanciones: Sancion[];
@@ -89,7 +94,10 @@ export interface Vehiculo {
   restanteMs: number;
   sancion: Sancion | null;
   sesion: Sesion | null;
+  maxMinZona: number;
+  minutosEnZona: number;
   minutosDisponibles: number;
+  vuelveDesde: string | null;
   historial: Sesion[];
   multas: Infraccion[];
 }

@@ -7,7 +7,7 @@ import { Icono } from '../../components/icono';
 import { Vehiculo } from '../../models/simert';
 import { ApiService, mensajeError } from '../../services/api.service';
 import { AvisoService } from '../../services/aviso.service';
-import { ETIQUETA_ESTADO, comoLlegar, dinero, duracion, normalizarPlaca, reloj } from '../../util';
+import { ETIQUETA_ESTADO, comoLlegar, cotizar, dinero, duracion, normalizarPlaca, opcionesTiempo, reloj } from '../../util';
 
 @Component({
   selector: 'app-mi-tiempo',
@@ -47,12 +47,15 @@ export class MiTiempo implements OnInit, OnDestroy {
     const v = this.vehiculo();
     const c = this.config();
     if (!v || !c || !(this.restanteMs() > 0 || this.enGracia())) return [];
-    const res: number[] = [];
-    for (let m = c.bloqueMin; m <= v.minutosDisponibles; m += c.bloqueMin) res.push(m);
-    return res;
+    return opcionesTiempo(v.minutosDisponibles);
+  });
+  readonly tarifaHora = computed(() => {
+    const zona = this.vehiculo()?.sesion?.zona;
+    return this.config()?.zonas.find((z) => z.id === zona)?.tarifaHora ?? 0;
   });
 
   readonly reloj = reloj;
+  readonly cotizar = cotizar;
   readonly dinero = dinero;
   readonly duracion = duracion;
   readonly etiquetas = ETIQUETA_ESTADO;

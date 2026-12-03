@@ -8,7 +8,7 @@ import { MapaZonas } from '../../components/mapa-zonas';
 import { Disponibilidad } from '../../models/simert';
 import { ApiService, mensajeError } from '../../services/api.service';
 import { AvisoService } from '../../services/aviso.service';
-import { comoLlegar, dinero, duracion, normalizarPlaca, reloj } from '../../util';
+import { comoLlegar, cotizar, dinero, duracion, normalizarPlaca, opcionesTiempo, reloj } from '../../util';
 
 @Component({
   selector: 'app-estacionar',
@@ -43,14 +43,10 @@ export class Estacionar implements OnInit, OnDestroy {
   readonly sugeridas = computed(() =>
     [...(this.zonaDisp()?.calles ?? [])].sort((a, b) => b.libres - a.libres).slice(0, 4)
   );
-  readonly opciones = computed(() => {
-    const c = this.config();
-    if (!c) return [];
-    return Array.from({ length: c.maxMin / c.bloqueMin }, (_, i) => (i + 1) * c.bloqueMin);
-  });
+  readonly opciones = computed(() => opcionesTiempo(this.zonaActual()?.maxMin ?? 0));
   readonly total = computed(() => {
-    const c = this.config();
-    return c ? Math.ceil(this.minutos() / c.bloqueMin) * c.tarifa30 : 0;
+    const z = this.zonaActual();
+    return z ? cotizar(this.minutos(), z.tarifaHora, this.config()?.fraccionMin) : 0;
   });
   readonly placaValida = computed(() => normalizarPlaca(this.placa()) !== null);
   readonly activa = computed(() => {
@@ -86,6 +82,8 @@ export class Estacionar implements OnInit, OnDestroy {
   elegirZona(id: string): void {
     this.zona.set(id);
     this.calle.set('');
+    const max = this.config()?.zonas.find((z) => z.id === id)?.maxMin ?? 0;
+    if (this.minutos() > max) this.minutos.set(max);
   }
 
   pagar(): void {

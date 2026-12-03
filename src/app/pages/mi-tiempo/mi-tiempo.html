@@ -42,13 +42,15 @@
           <div class="chips">
             @for (m of ampliaciones(); track m) {
               <button type="button" class="chip" (click)="ampliar(m)" [disabled]="ampliando()">
-                +{{ duracion(m) }} · {{ dinero((m / (config()?.bloqueMin ?? 30)) * (config()?.tarifa30 ?? 0)) }}
+                +{{ duracion(m) }} · {{ dinero(cotizar(m, tarifaHora())) }}
               </button>
             }
           </div>
-          <p class="fino">Puedes sumar hasta {{ duracion(v.minutosDisponibles) }} más (máximo 3 h continuas).</p>
-        } @else if (restanteMs() > 0) {
-          <p class="fino">Ya usaste las 3 horas continuas permitidas en este espacio.</p>
+          <p class="fino">Llevas {{ duracion(v.minutosEnZona) }} en la Zona {{ s.zona }}. Puedes sumar hasta {{ duracion(v.minutosDisponibles) }} más (máximo {{ duracion(v.maxMinZona) }}).</p>
+        } @else if (restanteMs() > 0 || v.vuelveDesde) {
+          <p class="alerta">Ya usaste las {{ duracion(v.maxMinZona) }} permitidas en la Zona {{ s.zona }}. Al terminar debes mover el vehículo.
+            @if (v.vuelveDesde) { Podrás volver a pagar en esta zona desde las {{ v.vuelveDesde | date: 'HH:mm' }}. }
+          </p>
         }
         <div class="acciones-contador">
           <a class="btn-secundario" [href]="comoLlegar(s.calle)" target="_blank" rel="noopener">

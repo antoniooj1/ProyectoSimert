@@ -1,5 +1,5 @@
 import {
-  BLOQUE_MIN, DEMO_HORARIO, GRACIA_MIN, OFFSET_HORAS, SANCIONES, SIN_PAGO_DESPUES_MIN, TARIFA_30_MIN, TZ
+  DEMO_HORARIO, FRACCION_MIN, GRACIA_MIN, OFFSET_HORAS, SANCIONES, SIN_PAGO_DESPUES_MIN, TZ
 } from './config.mjs';
 
 const DIAS = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
@@ -41,8 +41,10 @@ export function estadoZona(zona, now = new Date()) {
   return { abierta: true, minutosParaCierre: aMin(tramo.hasta) - minutos, cierra: tramo.hasta };
 }
 
-export function cotizar(minutos) {
-  return round2(Math.ceil(minutos / BLOQUE_MIN) * TARIFA_30_MIN);
+/** Precio de un tiempo en una zona: tarifa por hora, cobrada por fracciones de 15 min y redondeada al centavo hacia arriba. */
+export function cotizar(minutos, tarifaHora) {
+  const fracciones = Math.ceil(minutos / FRACCION_MIN);
+  return Math.ceil(((fracciones * FRACCION_MIN) / 60) * tarifaHora * 100 - 1e-9) / 100;
 }
 
 export function sancion(codigo) {

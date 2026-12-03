@@ -23,11 +23,11 @@ export class Pago implements OnInit {
 
   readonly ref = input.required<string>();
   readonly orden = signal<Orden | null>(null);
-  readonly metodo = signal<MetodoPago>('tarjeta');
+  readonly metodo = signal<MetodoPago>('ahorita');
   readonly procesando = signal(false);
   readonly error = signal('');
   readonly metodos = Object.entries(METODOS) as [MetodoPago, string][];
-  readonly iconos: Record<MetodoPago, string> = { tarjeta: 'pagar', deuna: 'qr', transferencia: 'dinero' };
+  readonly iconos: Record<MetodoPago, string> = { ahorita: 'celular', deuna: 'qr', tarjeta: 'pagar', transferencia: 'dinero' };
   readonly dinero = dinero;
 
   ngOnInit(): void {

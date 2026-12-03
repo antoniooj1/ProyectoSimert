@@ -1,17 +1,25 @@
 // Reglas del SIMERT de Loja.
-// Fuente: https://www.loja.gob.ec/contenido/simert (horarios, límites de zonas,
-// tiempo máximo, gracia y sanciones). La tarifa por fracción NO está publicada:
-// por defecto se usa $0.50 por cada 30 min (así 90 min = $1.50 y 3 h = $3.00,
-// los mismos valores de las tarjetas prepago actuales). Confirmar con la UMTT-L.
+// Fuentes:
+//  - loja.gob.ec/contenido/simert (zonas, horarios, gracia).
+//  - Reforma a la Ordenanza 001-2014, Art. 7 (tarifa por hora por zona) y Art. 33 (sanciones en % del SBU).
+//  - Ordenanza 050-2022 según la coordinación del SIMERT (2023): fracciones de 15 min, Zona A máximo 2 h.
+//  - Reforma 2026 en trámite: Zona B hasta 3 h.
+// La ordenanza 050-2022 publicada está escaneada: CONFIRMAR estos valores con la UMTT-L.
 
 export const TZ = 'America/Guayaquil';
 export const OFFSET_HORAS = -5; // Ecuador no usa horario de verano
 
-export const TARIFA_30_MIN = Number(process.env.SIMERT_TARIFA_30MIN || 0.5);
-export const BLOQUE_MIN = 30;
-export const MAX_MIN = 180; // 3 horas de estacionamiento continuo
+export const FRACCION_MIN = 15; // se paga por fracciones de 15 minutos
 export const GRACIA_MIN = 15;
 export const SIN_PAGO_DESPUES_MIN = 240; // más de 4 h vencido = se trata como "sin pago"
+/**
+ * Rotación: después de usar el tiempo máximo en una zona, el vehículo debe retirarse.
+ * La misma placa no puede volver a pagar en esa zona hasta que pasen estos minutos
+ * desde que terminó su tiempo. Evita que alguien ocupe un espacio todo el día pagando una y otra vez.
+ */
+export const ROTACION_MIN = Number(process.env.SIMERT_ROTACION_MIN || 60);
+/** Salario básico unificado vigente: las multas se calculan como % del SBU. */
+export const SBU = Number(process.env.SIMERT_SBU || 482);
 
 export const ZONAS = [
   {
@@ -19,6 +27,8 @@ export const ZONAS = [
     nombre: 'Zona A · Centro y Terminal Terrestre',
     limites: 'Catacocha (sur), Juan José Peña (este), José Félix de Valdivieso (norte), Ramón Pinto (oeste)',
     horarioTexto: 'Lun a vie 08:00–19:00 · Sáb 09:00–13:00',
+    tarifaHora: Number(process.env.SIMERT_TARIFA_A || 0.5),
+    maxMin: 120, // zona de alta rotación
     horario: [
       { dias: [1, 2, 3, 4, 5], desde: '08:00', hasta: '19:00' },
       { dias: [6], desde: '09:00', hasta: '13:00' }
@@ -39,6 +49,8 @@ export const ZONAS = [
     nombre: 'Zona B · Complejo Ferial (temporal)',
     limites: 'Av. Isidro Ayora (sur), Av. Salvador Bustamante Celi (este), Miguel Cano Madrid (norte), Velasco Ibarra (oeste)',
     horarioTexto: 'Todos los días 09:00–24:00',
+    tarifaHora: Number(process.env.SIMERT_TARIFA_B || 0.25),
+    maxMin: 180,
     horario: [{ dias: [0, 1, 2, 3, 4, 5, 6], desde: '09:00', hasta: '24:00' }],
     calles: ['Av. Salvador Bustamante Celi', 'Av. Isidro Ayora', 'Miguel Cano Madrid', 'Velasco Ibarra'],
     color: '#d97706',
@@ -57,17 +69,25 @@ export const ESPACIOS_POR_CALLE = {
   'Av. Salvador Bustamante Celi': 60, 'Av. Isidro Ayora': 45, 'Miguel Cano Madrid': 30, 'Velasco Ibarra': 30
 };
 
+const pct = (p) => Math.round(SBU * p) / 100;
+
+/** Sanciones (Art. 33 de la reforma 2014): porcentaje del SBU. */
 export const SANCIONES = [
-  { codigo: 'SIN_TARJETA', motivo: 'Ausencia de tarjeta o pago', multa: 10, medida: null },
-  { codigo: 'ALTERACION', motivo: 'Alteración de tarjeta', multa: 10, medida: null },
-  { codigo: 'RETRASO_16_30', motivo: 'Retraso de 16 a 30 min', desde: 16, hasta: 30, multa: 3, medida: null },
-  { codigo: 'RETRASO_31_60', motivo: 'Retraso de 31 a 60 min', desde: 31, hasta: 60, multa: 5, medida: 'Inmovilización' },
-  { codigo: 'RETRASO_61_120', motivo: 'Retraso de 61 a 120 min', desde: 61, hasta: 120, multa: 10, medida: 'Inmovilización' },
-  { codigo: 'RETRASO_121', motivo: 'Retraso de 121 min o más', desde: 121, hasta: Infinity, multa: 40, medida: 'Remolque con grúa' }
+  { codigo: 'SIN_TARJETA', motivo: 'No registrar el pago', porcentaje: 3, multa: pct(3), medida: null },
+  { codigo: 'ALTERACION', motivo: 'Alterar o falsificar el comprobante', porcentaje: 3, multa: pct(3), medida: null },
+  { codigo: 'RETRASO_16_30', motivo: 'Exceso de 16 a 30 min', desde: 16, hasta: 30, porcentaje: 1, multa: pct(1), medida: null },
+  { codigo: 'RETRASO_31_60', motivo: 'Exceso de 31 a 60 min', desde: 31, hasta: 60, porcentaje: 1.5, multa: pct(1.5), medida: null },
+  { codigo: 'RETRASO_61_120', motivo: 'Exceso de 61 a 120 min', desde: 61, hasta: 120, porcentaje: 3, multa: pct(3), medida: null },
+  { codigo: 'RETRASO_121_180', motivo: 'Exceso de 121 a 180 min', desde: 121, hasta: 180, porcentaje: 6, multa: pct(6), medida: null },
+  {
+    codigo: 'RETRASO_181', motivo: 'Exceso de más de 180 min', desde: 181, hasta: Infinity, porcentaje: 12, multa: pct(12),
+    medida: `Inmovilización o grúa (+$${pct(12).toFixed(2)})`
+  }
 ];
 
 export const PIN_AGENTE = process.env.SIMERT_PIN_AGENTE || 'agente2026';
 export const PIN_ADMIN = process.env.SIMERT_PIN_ADMIN || 'simert2026';
 // Modo demo: ignora los horarios para poder presentar la app a cualquier hora.
 export const DEMO_HORARIO = process.env.SIMERT_DEMO_HORARIO === '1';
+export const METODOS_PAGO = ['ahorita', 'deuna', 'tarjeta', 'transferencia'];
 export const MODO_PAGO = process.env.SIMERT_MODO_PAGO || 'simulado';

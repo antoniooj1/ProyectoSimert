@@ -3,7 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
 import { z } from 'zod';
-import { PIN_ADMIN, PIN_AGENTE, SANCIONES, ZONAS } from './config.mjs';
+import { METODOS_PAGO, PIN_ADMIN, PIN_AGENTE, SANCIONES, ZONAS } from './config.mjs';
 import { normalizarPlaca } from './reglas.mjs';
 import { ErrorSimert, Simert } from './simert.mjs';
 
@@ -32,7 +32,7 @@ const codigos = SANCIONES.map((s) => s.codigo);
 
 const esquemas = {
   estacionar: z.object({ placa, zona, calle, minutos: z.coerce.number().int() }),
-  pagar: z.object({ metodo: z.enum(['tarjeta', 'deuna', 'transferencia']).default('tarjeta') }),
+  pagar: z.object({ metodo: z.enum(METODOS_PAGO).default('ahorita') }),
   infraccion: z.object({
     placa,
     zona,

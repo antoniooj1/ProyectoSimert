@@ -67,6 +67,9 @@
           }
         }
 
+        @if (v.sesion?.inicio) {
+          <p class="fino">En la zona desde las {{ v.sesion?.inicio | date: 'HH:mm' }} · {{ v.minutosEnZona }} de {{ v.maxMinZona }} min permitidos</p>
+        }
         @if (puedeMultar()) {
           <form class="multa" (ngSubmit)="multar()">
             <label class="campo">

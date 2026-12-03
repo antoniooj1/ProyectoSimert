@@ -1,6 +1,6 @@
 import { DatabaseSync } from 'node:sqlite';
 import {
-  BLOQUE_MIN, DEMO_HORARIO, ESPACIOS_POR_CALLE, GRACIA_MIN, MAX_MIN, MODO_PAGO, SANCIONES, TARIFA_30_MIN, ZONAS
+  DEMO_HORARIO, ESPACIOS_POR_CALLE, FRACCION_MIN, GRACIA_MIN, METODOS_PAGO, MODO_PAGO, ROTACION_MIN, SANCIONES, SBU, ZONAS
 } from './config.mjs';
 import {
   cotizar, estadoZona, evaluarVehiculo, horaLocal, inicioDelDia, round2, sancion
@@ -73,10 +73,12 @@ export class Simert {
   config() {
     const now = this.ahora();
     return {
-      tarifa30: TARIFA_30_MIN,
-      bloqueMin: BLOQUE_MIN,
-      maxMin: MAX_MIN,
+      fraccionMin: FRACCION_MIN,
+      maxMin: Math.max(...ZONAS.map((z) => z.maxMin)),
       graciaMin: GRACIA_MIN,
+      rotacionMin: ROTACION_MIN,
+      sbu: SBU,
+      metodosPago: METODOS_PAGO,
       modoPago: MODO_PAGO,
       demo: DEMO_HORARIO,
       sanciones: SANCIONES.map(({ hasta, ...s }) => ({ ...s, hasta: Number.isFinite(hasta) ? hasta : null })),
@@ -96,13 +98,28 @@ export class Simert {
     );
   }
 
+  /**
+   * Tiempo que la placa lleva ocupando la zona sin haberse retirado.
+   * Si volvió a pagar en la misma zona antes de que pasen ROTACION_MIN desde que terminó su tiempo,
+   * se considera que nunca se fue: el tiempo se suma al máximo de la zona.
+   */
+  cadena(placa, zona, now = this.ahora()) {
+    const previa = this.ultimaSesion(placa);
+    if (!previa || previa.zona !== zona) return null;
+    const vence = Date.parse(previa.vence);
+    if (now.getTime() - vence > ROTACION_MIN * 60000) return null;
+    const inicio = Date.parse(previa.inicio);
+    const hasta = Math.max(vence, now.getTime());
+    return { previa, inicio, vence, usados: Math.round((hasta - inicio) / 60000) };
+  }
+
   /** Compra de tiempo o ampliación de una sesión vigente / en gracia. */
   estacionar({ placa, zona, calle, minutos }) {
     const now = this.ahora();
     const z = ZONAS.find((x) => x.id === zona);
     if (!z) throw new ErrorSimert('Zona no válida.');
-    if (minutos % BLOQUE_MIN !== 0 || minutos < BLOQUE_MIN || minutos > MAX_MIN) {
-      throw new ErrorSimert(`Elige entre ${BLOQUE_MIN} y ${MAX_MIN} minutos, en bloques de ${BLOQUE_MIN}.`);
+    if (minutos % FRACCION_MIN !== 0 || minutos < FRACCION_MIN || minutos > z.maxMin) {
+      throw new ErrorSimert(`En la Zona ${z.id} puedes pagar de ${FRACCION_MIN} a ${z.maxMin} minutos, en fracciones de ${FRACCION_MIN}.`);
     }
     const ez = estadoZona(z, now);
     if (!ez.abierta) {
@@ -111,25 +128,31 @@ export class Simert {
 
     const previa = this.ultimaSesion(placa);
     const ev = evaluarVehiculo(previa, now);
-    const amplia = previa && (ev.estado === 'vigente' || ev.estado === 'gracia');
-    if (amplia && previa.zona !== zona) {
+    const vigenteOGracia = previa && (ev.estado === 'vigente' || ev.estado === 'gracia');
+    if (vigenteOGracia && previa.zona !== zona) {
       throw new ErrorSimert(`Este vehículo ya tiene tiempo vigente en la Zona ${previa.zona}.`);
     }
 
-    const inicio = amplia ? new Date(previa.inicio) : now;
-    const desde = amplia ? new Date(previa.vence) : now;
-    const usados = amplia ? Math.round((desde - inicio) / 60000) : 0;
-    if (usados + minutos > MAX_MIN) {
-      const libre = Math.max(0, MAX_MIN - usados);
+    // Rotación: el tiempo máximo cuenta desde que llegó, aunque haya pagado varias veces.
+    const c = this.cadena(placa, zona, now);
+    const usados = c ? c.usados : 0;
+    if (usados + minutos > z.maxMin) {
+      const libre = Math.max(0, z.maxMin - usados);
+      if (libre >= FRACCION_MIN) {
+        throw new ErrorSimert(`El máximo en la Zona ${z.id} es de ${horas(z.maxMin)}: solo puedes añadir ${libre} min más.`);
+      }
+      const vuelve = new Date((c ? c.vence : now.getTime()) + ROTACION_MIN * 60000);
       throw new ErrorSimert(
-        libre
-          ? `El máximo continuo es de 3 horas: solo puedes añadir ${libre} min más.`
-          : 'Ya usaste las 3 horas continuas permitidas. Debes mover el vehículo.'
+        `Ya usaste las ${horas(z.maxMin)} permitidas en la Zona ${z.id}. Debes mover el vehículo para que otros puedan estacionar. ` +
+          `Esta placa podrá volver a pagar en esta zona desde las ${horaTexto(vuelve)}.`
       );
     }
+
+    const amplia = Boolean(vigenteOGracia);
+    const desde = amplia ? new Date(previa.vence) : now;
     const quedanServicio = ez.minutosParaCierre - Math.max(0, Math.round((desde - now) / 60000));
-    if (minutos - BLOQUE_MIN >= quedanServicio) {
-      const max = Math.ceil(quedanServicio / BLOQUE_MIN) * BLOQUE_MIN;
+    if (minutos - FRACCION_MIN >= quedanServicio) {
+      const max = Math.ceil(quedanServicio / FRACCION_MIN) * FRACCION_MIN;
       throw new ErrorSimert(`El cobro termina a las ${ez.cierra}: no necesitas más de ${max} min.`);
     }
 
@@ -140,10 +163,10 @@ export class Simert {
       zona,
       calle: calle.trim(),
       minutos,
-      monto: cotizar(minutos),
+      monto: cotizar(minutos, z.tarifaHora),
       estado: 'pendiente',
       extension_de: amplia ? previa.id : null,
-      inicio: iso(inicio),
+      inicio: iso(c ? new Date(c.inicio) : now),
       vence: null,
       creado: iso(now)
     };
@@ -153,7 +176,7 @@ export class Simert {
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       )
       .run(...Object.values(sesion));
-    return { sesion, ampliacion: Boolean(amplia), checkoutUrl: `/pago/${sesion.id}` };
+    return { sesion, ampliacion: amplia, checkoutUrl: `/pago/${sesion.id}` };
   }
 
   vehiculo(placa) {
@@ -166,14 +189,19 @@ export class Simert {
     const multas = this.db
       .prepare(`SELECT * FROM infracciones WHERE placa = ? AND estado != 'anulada' ORDER BY creado DESC`)
       .all(placa);
-    const usados = ultima && ev.estado !== 'sin_pago' && ev.estado !== 'infraccion'
-      ? Math.round((Date.parse(ultima.vence) - Date.parse(ultima.inicio)) / 60000)
-      : 0;
+    const z = ultima ? ZONAS.find((x) => x.id === ultima.zona) : null;
+    const c = ultima ? this.cadena(placa, ultima.zona, now) : null;
+    const usados = c ? c.usados : 0;
+    const maxZona = z?.maxMin ?? 0;
     return {
       placa,
       ...ev,
       sesion: ev.estado === 'sin_pago' ? null : ultima,
-      minutosDisponibles: Math.max(0, MAX_MIN - usados),
+      maxMinZona: maxZona,
+      minutosEnZona: usados,
+      // Solo se puede ampliar en fracciones completas dentro del máximo de la zona.
+      minutosDisponibles: ev.estado === 'vigente' || ev.estado === 'gracia' ? Math.max(0, maxZona - usados) : 0,
+      vuelveDesde: c && usados >= maxZona ? new Date(c.vence + ROTACION_MIN * 60000).toISOString() : null,
       historial,
       multas
     };
@@ -264,8 +292,10 @@ export class Simert {
         .run(metodo, iso(now), iso(vence), s.id);
     } else {
       const vence = new Date(now.getTime() + s.minutos * 60000);
+      // Si es continuación (volvió a pagar sin retirarse), se conserva la hora en que llegó.
+      const inicio = s.inicio && Date.parse(s.inicio) < Date.parse(s.creado) ? s.inicio : iso(now);
       this.db.prepare(`UPDATE sesiones SET estado = 'pagado', metodo = ?, pagado = ?, inicio = ?, vence = ? WHERE id = ?`)
-        .run(metodo, iso(now), iso(now), iso(vence), s.id);
+        .run(metodo, iso(now), inicio, iso(vence), s.id);
     }
     return this.recibo(ref);
   }
@@ -422,14 +452,14 @@ export class Simert {
         // Se ignoran las reglas de horario al sembrar.
         const sesion = {
           id: id('S'), recibo: this.siguienteNumero('SIM', 'sesiones', 'recibo'), placa, zona, calle, minutos,
-          monto: cotizar(minutos), estado: 'pendiente', extension_de: null, inicio: iso(this.ahora()), vence: null,
+          monto: cotizar(minutos, ZONAS.find((x) => x.id === zona).tarifaHora), estado: 'pendiente', extension_de: null, inicio: iso(this.ahora()), vence: null,
           creado: iso(this.ahora())
         };
         this.db.prepare(
           `INSERT INTO sesiones (id, recibo, placa, zona, calle, minutos, monto, estado, extension_de, inicio, vence, creado)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
         ).run(...Object.values(sesion));
-        this.confirmarPago(sesion.id, hace % 2 ? 'deuna' : 'tarjeta');
+        this.confirmarPago(sesion.id, ['ahorita', 'ahorita', 'deuna', 'tarjeta'][hace % 4]);
       }
       this.ahora = en(10);
       const m = this.registrarInfraccion({
@@ -446,6 +476,14 @@ export class Simert {
       this.ahora = real;
     }
   }
+}
+
+function horas(min) {
+  return min % 60 ? `${Math.floor(min / 60)} h ${min % 60} min` : `${min / 60} horas`;
+}
+
+function horaTexto(fecha) {
+  return new Intl.DateTimeFormat('es-EC', { timeZone: 'America/Guayaquil', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(fecha);
 }
 
 function normalizar(texto) {
